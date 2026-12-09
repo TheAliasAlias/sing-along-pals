@@ -87,37 +87,59 @@ export function playSing(ctx, destination, startSec, durSec, noteEvent, voice) {
   noteGain.gain.setValueAtTime(0.0001, endSec + release + 0.05);
   noteGain.connect(destination);
 
-  // Dry buzz, quiet under the formants.
+  // Detuned second oscillator for a fuller, choir-ish source.
+  const osc2 = ctx.createOscillator();
+  osc2.type = osc.type;
+  osc2.frequency.setValueAtTime(baseFreq, startSec);
+  if (glide > 0) {
+    osc2.detune.setValueAtTime(-38, startSec);
+    osc2.detune.linearRampToValueAtTime(7, startSec + glide);
+  } else {
+    osc2.detune.setValueAtTime(7, startSec);
+  }
+  // Dry buzz, quiet under the formants. (osc2 keeps a steady +7c offset —
+  // chorus-like beating against the vibrato'd main oscillator.)
   const dry = ctx.createGain();
-  dry.gain.value = 0.12;
+  dry.gain.value = 0.07;
   osc.connect(dry);
+  osc2.connect(dry);
   dry.connect(noteGain);
 
-  // Two formant bands with per-band gains.
-  const bandLevels = [1, 0.55];
-  formants.forEach((formantHz, i) => {
+  // Formant bands (F1, F2, plus a derived F3) with per-band gains. If
+  // there is no previous vowel but the syllable starts with a consonant,
+  // formants start at the neutral "uh" and shape into the vowel — the
+  // consonant-to-vowel transition that makes it sound sung, not beeped.
+  const onsetConsonant = unit.onset && !["a", "e", "i", "o", "u"].includes(unit.onset[0]);
+  const startFormants = prevFormants ?? (onsetConsonant ? UH_FORMANTS : null);
+  const allFormants = [...formants, Math.min(3400, formants[1] * 1.35)];
+  const allStart = startFormants ? [...startFormants, Math.min(3400, startFormants[1] * 1.35)] : null;
+  const bandLevels = [1, 0.6, 0.32];
+  allFormants.forEach((formantHz, i) => {
     const bp = ctx.createBiquadFilter();
     bp.type = "bandpass";
     bp.Q.setValueAtTime(9, startSec);
     const target = formantHz * formantScale;
-    if (prevFormants && prevFormants[i]) {
-      bp.frequency.setValueAtTime(prevFormants[i] * formantScale, startSec);
-      bp.frequency.exponentialRampToValueAtTime(target, startSec + 0.04);
+    if (allStart && allStart[i]) {
+      bp.frequency.setValueAtTime(allStart[i] * formantScale, startSec);
+      bp.frequency.exponentialRampToValueAtTime(target, startSec + 0.05);
     } else {
       bp.frequency.setValueAtTime(target, startSec);
     }
     const bandGain = ctx.createGain();
     bandGain.gain.value = bandLevels[i] ?? 0.5;
     osc.connect(bp);
+    osc2.connect(bp);
     bp.connect(bandGain);
     bandGain.connect(noteGain);
   });
 
   osc.start(startSec);
   osc.stop(endSec + release + 0.1);
+  osc2.start(startSec);
+  osc2.stop(endSec + release + 0.1);
 
   // Breath at onset, scaled by consonantNoise.
-  const noiseLevel = (v.consonantNoise ?? 0.3) * 0.12;
+  const noiseLevel = (v.consonantNoise ?? 0.3) * 0.2;
   if (noiseLevel > 0) {
     const src = ctx.createBufferSource();
     src.buffer = getNoiseBuffer(ctx);

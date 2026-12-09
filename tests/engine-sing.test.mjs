@@ -26,10 +26,11 @@ describe("playSing", () => {
     assert.ok(saw.detune.ramps.some((r) => r.value === 0), "detune scoops to pitch");
 
     const bandpasses = filters.filter((f) => f.type === "bandpass");
-    assert.ok(bandpasses.length >= 2, "two formant bandpasses");
-    // Songful vowel a formants [850, 1250], scale 1.0.
-    const freqs = bandpasses.map((f) => f._firstFreq ?? f.frequency._value);
-    assert.ok(freqs.includes(850) || bandpasses[0].frequency._value === 850);
+    assert.ok(bandpasses.length >= 3, "formant bandpasses (F1, F2, derived F3)");
+    // Note onset is consonant "l": F1 starts at neutral uh (450) and ramps
+    // to Songful vowel a F1 (850).
+    assert.equal(bandpasses[0].frequency._value, 450);
+    assert.ok(bandpasses[0].frequency.ramps.some((r) => r.value === 850));
 
     // Vibrato LFO present (sine) for a depthCents > 0 voice.
     assert.ok(oscillators.some((o) => o.type === "sine"), "vibrato LFO");
@@ -41,7 +42,7 @@ describe("playSing", () => {
     const first = filters.find((f) => f.type === "bandpass");
     // Starts at Songful 'e' F1 (450) and ramps to 'a' F1 (850).
     assert.equal(first.frequency._value, 450);
-    assert.ok(first.frequency.ramps.some((r) => r.value === 850 && Math.abs(r.time - 0.04) < 1e-9));
+    assert.ok(first.frequency.ramps.some((r) => r.value === 850 && Math.abs(r.time - 0.05) < 1e-9));
   });
 
   it("letter-mode consonants use the neutral uh formant", () => {
@@ -62,7 +63,9 @@ describe("playSing", () => {
     const { ctx, filters } = makeFakeCtx();
     playSing(ctx, ctx.createGain(), 0, 0.8, note(), getVoice("baritone"));
     const first = filters.find((f) => f.type === "bandpass");
-    assert.ok(Math.abs(first.frequency._value - 750 * 0.78) < 0.01);
+    // Consonant onset "l": starts at uh F1 scaled (450*0.78), ramps to a F1 scaled.
+    assert.ok(Math.abs(first.frequency._value - 450 * 0.78) < 0.01);
+    assert.ok(first.frequency.ramps.some((r) => Math.abs(r.value - 750 * 0.78) < 0.01));
   });
 
   it("very short notes still schedule a stop and no negative times", () => {

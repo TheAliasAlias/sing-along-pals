@@ -62,19 +62,22 @@ export function compileSong(inputState) {
       : [performerIndex];
     const maxDeg = maxScaleDegree(state.scale);
 
+    const midiFor = (singerIndex, noteIndex) => {
+      const n = notes[noteIndex];
+      if (!n) return null;
+      return singerIndex === performerIndex
+        ? n.midi
+        : degreeToMidi(rootMidi, state.scale, Math.min(n.degree + 2, maxDeg));
+    };
+
     notes.forEach((note, unitIndex) => {
       const beat = phraseStartBeat + note.beat;
       const prevVowel = unitIndex > 0 ? (notes[unitIndex - 1].unit.vowel ?? null) : null;
       for (const singerIndex of singerIndexes) {
         const singer = state.performers[singerIndex] ?? performer;
-        const harmonyDegree =
-          singerIndex === performerIndex
-            ? note.degree
-            : Math.min(note.degree + 2, maxDeg);
-        const midi =
-          singerIndex === performerIndex
-            ? note.midi
-            : degreeToMidi(rootMidi, state.scale, harmonyDegree);
+        const midi = midiFor(singerIndex, unitIndex);
+        const prevMidi = midiFor(singerIndex, unitIndex - 1);
+        const nextMidi = midiFor(singerIndex, unitIndex + 1);
         events.push({
           type: "vocal",
           beat,
@@ -87,6 +90,8 @@ export function compileSong(inputState) {
           lineIndex,
           accent: note.unit.accent ?? null,
           prevVowel,
+          prevMidi,
+          nextMidi,
         });
         events.push({
           type: "cue",

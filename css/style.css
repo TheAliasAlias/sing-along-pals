@@ -422,6 +422,9 @@ body {
 }
 
 .play-button {
+  position: sticky;
+  bottom: 10px;
+  z-index: 5;
   min-height: 60px;
   border: 0;
   border-radius: 999px;
@@ -448,4 +451,67 @@ body {
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* Wide screens: stage + lyrics in the main column, performers/controls/
+   share in the side column — uses the landscape instead of one tall stack. */
+@media (min-width: 900px) {
+  .app {
+    max-width: 1240px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(330px, 1fr);
+    grid-template-areas:
+      "head head"
+      "stage perf"
+      "karaoke perf"
+      "lyrics controls"
+      "lyrics share"
+      "status status"
+      "play play";
+    align-items: start;
+  }
+
+  .app-header {
+    grid-area: head;
+  }
+
+  .stage-wrap {
+    grid-area: stage;
+  }
+
+  #stage {
+    height: min(56vh, 440px);
+  }
+
+  .karaoke {
+    grid-area: karaoke;
+  }
+
+  .editor {
+    grid-area: lyrics;
+  }
+
+  .performers-section {
+    grid-area: perf;
+  }
+
+  .controls {
+    grid-area: controls;
+  }
+
+  .share-section {
+    grid-area: share;
+  }
+
+  .status {
+    grid-area: status;
+  }
+
+  .play-button {
+    grid-area: play;
+  }
+
+  .app-header h1 {
+    font-size: 2rem;
+  }
 }

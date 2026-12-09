@@ -94,6 +94,11 @@ describe("compileSong (Phase 1)", () => {
     if (line1Vocals.length > 1) {
       assert.equal(line1Vocals[1].prevVowel, line1Vocals[0].unit.vowel);
       assert.equal(line1Vocals[0].prevVowel, null);
+      // Neighbour pitches let engines portamento between syllables.
+      assert.equal(line1Vocals[1].prevMidi, line1Vocals[0].midi);
+      assert.equal(line1Vocals[0].nextMidi, line1Vocals[1].midi);
+      assert.equal(line1Vocals[0].prevMidi, null);
+      assert.equal(line1Vocals.at(-1).nextMidi, null);
     }
   });
 

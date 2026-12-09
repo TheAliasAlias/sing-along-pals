@@ -16,13 +16,18 @@ describe("engine-blip", () => {
       { midi: 60, velocity: 0.9, unit: { kind: "syllable", vowel: "i", onset: "h" } },
       getVoice("bloop"),
     );
-    assert.equal(oscillators.length, 1);
     const osc = oscillators[0];
-    assert.equal(osc.type, "triangle");
+    assert.equal(osc.type, "sawtooth"); // voiced carrier, not a plain beep
     assert.equal(osc.startAt, 1.0);
-    // midi 60 + transpose 12 + vowelPitch.i (+2) = 74 => ~587.33 Hz (jitter ±15c)
-    assert.ok(Math.abs(osc.frequency._value - 587.33) / 587.33 < 0.01);
-    assert.ok(osc.stopAt > osc.startAt && osc.stopAt < 1.2, "burst is short and stopped");
+    // Pitch scoops from ~0.93×target up to midi74 ≈ 587 Hz (jitter ±20c):
+    // initial freq is the scoop start, ramps reach the target.
+    assert.ok(osc.frequency._value > 500 && osc.frequency._value < 587.33);
+    assert.ok(
+      osc.frequency.ramps.some((r) => Math.abs(r.value - 587.33) / 587.33 < 0.02),
+      "pitch ramp reaches the target note",
+    );
+    // Syllable fills much of its 0.5 s slot (voiced), then stops.
+    assert.ok(osc.stopAt > osc.startAt + 0.3 && osc.stopAt < 1.6, "burst fills slot and stops");
   });
 
   it("adds a consonant noise burst for plosives, none when consonantNoise is 0", () => {
@@ -52,7 +57,8 @@ describe("Player", () => {
     const player = new Player(ctx);
     await player.play(timeline);
     assert.equal(player.playing, true);
-    assert.equal(oscillators.length, 1); // only beat 0 within the 120 ms horizon
+    // Only beat 0 within the 120 ms horizon: one carrier (+ warble LFO osc).
+    assert.equal(oscillators.filter((o) => o.type === "sawtooth").length, 1);
     ctx.currentTime = 1.0; // advance the fake audio clock past beat 1 (0.66 s)
     await sleep(60); // let the 25 ms scheduler tick run
     assert.ok(oscillators.length >= 2, "second note scheduled after clock advanced");
@@ -83,9 +89,12 @@ describe("Player", () => {
     ctx.currentTime = 5; // jump far ahead: several loop boundaries pass
     await sleep(60);
     assert.ok(swaps >= 1, "getNextTimeline consulted at a loop boundary");
-    // loopB midi 72 + transpose 12 = 84 => ~1046.5 Hz must have been scheduled.
+    // loopB midi 72 + transpose 12 = 84 => ~1046.5 Hz must be reached by a ramp.
     assert.ok(
-      oscillators.some((o) => Math.abs(o.frequency._value - 1046.5) < 12), // ±15c jitter
+      oscillators.some((o) =>
+        Math.abs(o.frequency._value - 1046.5) < 12 ||
+        o.frequency.ramps.some((r) => Math.abs(r.value - 1046.5) < 12),
+      ),
       "swapped-in timeline notes were scheduled",
     );
     player.stop();
