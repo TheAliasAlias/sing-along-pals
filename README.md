@@ -1,5 +1,7 @@
 # Sing-Along Pals (working title)
 
+## ▶ [Play now](https://thealiasalias.github.io/sing-along-pals/)
+
 A browser toy: write short lyrics, pick characters and voices, choose a
 backing track, and hear your pals sing it back — animalese blips or
 sustained sung vowels, all synthesized live with the Web Audio API.
@@ -39,13 +41,6 @@ No build step and no dependencies — any static server works:
 python3 -m http.server 8000
 # then open http://localhost:8000/
 ```
-
-## Deploy (GitHub Pages)
-
-Push this folder to a GitHub repo, then in **Settings → Pages** choose
-**Deploy from a branch**, select the branch and `/ (root)`. All paths are
-relative, so it also works as a project site under
-`username.github.io/repo-name/`. Total payload is well under 500 KB.
 
 ## Tests
 
