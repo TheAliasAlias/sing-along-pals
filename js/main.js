@@ -857,6 +857,25 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+// Never let sound outlive the page: navigating away, closing the tab,
+// entering the back/forward cache or being frozen all stop playback and
+// suspend the audio clock.
+function emergencyStop() {
+  try {
+    player?.stop();
+  } catch {
+    // ignore
+  }
+  if (audioCtx && audioCtx.state !== "closed") {
+    void audioCtx.suspend().catch(() => {});
+  }
+  clearVisuals();
+  if (playButton) playButton.textContent = "▶ Play";
+}
+window.addEventListener("pagehide", emergencyStop);
+window.addEventListener("beforeunload", emergencyStop);
+document.addEventListener("freeze", emergencyStop);
+
 // --- Share / save / load ----------------------------------------------------------
 function downloadBlob(blob, filename) {
   const link = document.createElement("a");
