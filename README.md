@@ -82,3 +82,8 @@ node --test tests/
   unsupported (e.g. older iOS Safari) the Record button is hidden.
 - Everything is generated in the browser: no samples, no uploads, and a song
   file or link is the whole state (minus the transient playing flag).
+- The voice-character DSP was informed by the *measured analysis* published in
+  the open-source `tomodachi-life-tts` project (GPL-3.0). No code or audio from
+  it is included here — the implementation is fresh Web Audio, and no Nintendo
+  audio is used or redistributed. That project contains **no voice samples**:
+  it synthesizes speech with eSpeak NG plus this kind of DSP.

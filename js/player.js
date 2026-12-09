@@ -1,17 +1,20 @@
 // Live lookahead scheduler (DESIGN §4): a 25 ms timer schedules events
 // ~120 ms ahead against the AudioContext clock — the clock is the single
-// source of truth, never the timer. Each play session gets its own gain
-// nodes (voices and backing separately); stop() disconnects them, which
-// silences everything already scheduled (rapid Play/Stop safety, §13).
+// source of truth, never the timer.
+//
+// Audio goes through a mixer (js/mix.js): a master limiter, a voice group,
+// a backing group, and one "Mii-ify" FX bus per performer. Each play
+// session builds a fresh mixer; stop() tears it down, which silences
+// everything already scheduled (rapid Play/Stop safety, §13).
 //
 // The timeline loops until stopped. At each loop boundary the player asks
-// getNextTimeline() (if provided) for a fresh compile of current state, so
-// lyric edits, tempo, and granularity changes apply at the next loop
-// without stopping playback. Cues are queued as they are scheduled and
-// drained via pollCues() by the visual loop. Phase 3 adds one-pass mode
-// for recording/export.
+// getNextTimeline() for a fresh compile of current state, so lyric edits,
+// tempo, and granularity changes apply at the next loop without stopping.
+// Cues are queued as they are scheduled and drained via pollCues() by the
+// visual loop. One-pass mode (loop: false) is used for video recording.
 
 import { scheduleEvent as scheduleTimelineEvent } from "./schedule.js";
+import { createMixer } from "./mix.js";
 
 const TICK_MS = 25;
 const SCHEDULE_AHEAD_SEC = 0.12;
@@ -20,7 +23,8 @@ export class Player {
   constructor(ctx) {
     this.ctx = ctx;
     this.playing = false;
-    this.voiceSession = null;
+    this.mixer = null;
+    this.voiceSession = null; // mixer voice group (kept for callers/tests)
     this.backingSession = null;
     this.timer = null;
     this.timeline = null;
@@ -28,23 +32,10 @@ export class Player {
     this.loopStartTime = 0; // ctx time of beat 0 of the current loop
     this.eventIndex = 0;
     this.generation = 0;
-    this.cueQueue = []; // { event, time } queued by the scheduler, drained by pollCues()
+    this.cueQueue = [];
     this.loop = true;
     this.onEnded = null;
     this.volumes = { voiceVol: 0.9, backingVol: 0.6, backingOn: true };
-
-    // Persistent master chain: sessions -> compressor -> out.
-    this.master = ctx.createGain();
-    this.master.gain.value = 1;
-    this.compressor = ctx.createDynamicsCompressor();
-    // Limiter-ish: catches stacked voices at max volume without pumping.
-    this.compressor.threshold.value = -18;
-    this.compressor.knee.value = 6;
-    this.compressor.ratio.value = 14;
-    this.compressor.attack.value = 0.003;
-    this.compressor.release.value = 0.22;
-    this.master.connect(this.compressor);
-    this.compressor.connect(ctx.destination);
   }
 
   beatToTime(beatInLoop) {
@@ -53,10 +44,9 @@ export class Player {
   }
 
   applyVolumes() {
-    if (this.voiceSession) this.voiceSession.gain.value = this.volumes.voiceVol;
-    if (this.backingSession) {
-      this.backingSession.gain.value = this.volumes.backingOn ? this.volumes.backingVol : 0;
-    }
+    if (!this.mixer) return;
+    this.mixer.setVoiceGain(this.volumes.voiceVol);
+    this.mixer.setBackingGain(this.volumes.backingVol, !this.volumes.backingOn);
   }
 
   /** Live volume/mute updates (no recompile needed). */
@@ -67,8 +57,8 @@ export class Player {
 
   scheduleEvent(event, atSec, durSec) {
     scheduleTimelineEvent(this.ctx, event, atSec, durSec, {
-      voiceDest: this.voiceSession,
-      backingDest: this.backingSession,
+      voiceDestFor: (e) => this.mixer.voiceInputFor(e),
+      backingDest: this.mixer.backingGroup,
     });
   }
 
@@ -136,10 +126,9 @@ export class Player {
     const generation = this.generation;
 
     this.volumes = { voiceVol, backingVol, backingOn };
-    this.voiceSession = this.ctx.createGain();
-    this.backingSession = this.ctx.createGain();
-    this.voiceSession.connect(this.master);
-    this.backingSession.connect(this.master);
+    this.mixer = createMixer(this.ctx);
+    this.voiceSession = this.mixer.voiceGroup;
+    this.backingSession = this.mixer.backingGroup;
     this.applyVolumes();
 
     this.timeline = timeline;
@@ -162,16 +151,12 @@ export class Player {
       clearInterval(this.timer);
       this.timer = null;
     }
-    for (const key of ["voiceSession", "backingSession"]) {
-      if (this[key]) {
-        try {
-          this[key].disconnect();
-        } catch {
-          // already disconnected — fine
-        }
-        this[key] = null;
-      }
+    if (this.mixer) {
+      this.mixer.reset();
+      this.mixer = null;
     }
+    this.voiceSession = null;
+    this.backingSession = null;
     this.timeline = null;
     this.getNextTimeline = null;
     this.onEnded = null;

@@ -75,6 +75,24 @@ export function makeFakeCtx() {
     createPeriodicWave(real, imag) {
       return { __periodicWave: true, harmonics: real.length - 1 };
     },
+    createDelay(maxDelay = 1) {
+      const delay = {
+        maxDelay,
+        delayTime: fakeParam(),
+        connect() {},
+        disconnect() {
+          this.disconnected = true;
+        },
+      };
+      return delay;
+    },
+    createWaveShaper() {
+      return {
+        curve: null,
+        oversample: "none",
+        connect() {},
+      };
+    },
     createBuffer(channels, length, sampleRate) {
       return {
         getChannelData: () => new Float32Array(length),

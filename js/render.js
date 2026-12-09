@@ -8,6 +8,7 @@
 import { sanitizeState } from "./state.js";
 import { compileSong } from "./compile.js";
 import { scheduleEvent } from "./schedule.js";
+import { createMixer } from "./mix.js";
 import { encodeWavToBlob } from "./export-wav.js";
 
 export const RENDER_SAMPLE_RATE = 44100;
@@ -26,29 +27,19 @@ export async function renderSongWav(inputState, { onProgress = null, token = nul
     RENDER_SAMPLE_RATE,
   );
 
-  // Same master chain shape as the live player.
-  const master = ctx.createGain();
-  const compressor = ctx.createDynamicsCompressor();
-  compressor.threshold.value = -18;
-  compressor.knee.value = 6;
-  compressor.ratio.value = 14;
-  compressor.attack.value = 0.003;
-  compressor.release.value = 0.22;
-  master.connect(compressor);
-  compressor.connect(ctx.destination);
-
-  const voiceDest = ctx.createGain();
-  voiceDest.gain.value = state?.voiceVol ?? 0.9;
-  voiceDest.connect(master);
-  const backingDest = ctx.createGain();
-  backingDest.gain.value = state?.backingOn === false ? 0 : (state?.backingVol ?? 0.6);
-  backingDest.connect(master);
+  // Same mixer/FX graph as the live player, so exports match playback.
+  const mixer = createMixer(ctx);
+  mixer.setVoiceGain(state.voiceVol ?? 0.9);
+  mixer.setBackingGain(state.backingVol ?? 0.6, state.backingOn === false);
 
   for (const event of timeline.events) {
     if (event.type === "cue") continue;
     const atSec = event.beat * secPerBeat;
     const durSec = (event.durBeats ?? 0.5) * secPerBeat;
-    scheduleEvent(ctx, event, atSec, durSec, { voiceDest, backingDest });
+    scheduleEvent(ctx, event, atSec, durSec, {
+      voiceDestFor: (e) => mixer.voiceInputFor(e),
+      backingDest: mixer.backingGroup,
+    });
   }
 
   // Progress/cancel slices. suspend() must be scheduled before rendering.

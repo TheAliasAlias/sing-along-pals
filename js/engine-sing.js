@@ -37,7 +37,7 @@ const DEFAULTS = {
   openQuotient: 0.52,
   breathiness: 0.3,
   chestDb: 3,
-  tiltHz: 5600,
+  tiltHz: 4400,
 };
 
 function formantQ(formant) {
