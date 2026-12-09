@@ -57,12 +57,12 @@ describe("scheduleEvent (shared live/offline dispatch)", () => {
     const backingDest = ctx.createGain();
     scheduleEvent(
       ctx,
-      { type: "vocal", midi: 60, velocity: 0.9, voiceId: "songful", unit: { kind: "syllable", vowel: "a" } },
+      { type: "vocal", midi: 60, velocity: 0.9, voiceId: "momo", unit: { kind: "syllable", vowel: "a" } },
       0,
       0.5,
       { voiceDest, backingDest },
     );
-    assert.ok(oscillators.some((o) => o.type === "sawtooth"), "sing engine used");
+    assert.ok(oscillators.some((o) => o.periodicWave), "sing engine (glottal pulse) used");
 
     const before = oscillators.length;
     scheduleEvent(ctx, { type: "kick", velocity: 0.9 }, 0, 0.2, { voiceDest, backingDest });

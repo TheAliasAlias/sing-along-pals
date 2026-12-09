@@ -29,6 +29,11 @@ export async function renderSongWav(inputState, { onProgress = null, token = nul
   // Same master chain shape as the live player.
   const master = ctx.createGain();
   const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.value = -18;
+  compressor.knee.value = 6;
+  compressor.ratio.value = 14;
+  compressor.attack.value = 0.003;
+  compressor.release.value = 0.22;
   master.connect(compressor);
   compressor.connect(ctx.destination);
 

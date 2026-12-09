@@ -37,6 +37,12 @@ export class Player {
     this.master = ctx.createGain();
     this.master.gain.value = 1;
     this.compressor = ctx.createDynamicsCompressor();
+    // Limiter-ish: catches stacked voices at max volume without pumping.
+    this.compressor.threshold.value = -18;
+    this.compressor.knee.value = 6;
+    this.compressor.ratio.value = 14;
+    this.compressor.attack.value = 0.003;
+    this.compressor.release.value = 0.22;
     this.master.connect(this.compressor);
     this.compressor.connect(ctx.destination);
   }

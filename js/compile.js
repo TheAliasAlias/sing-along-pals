@@ -11,7 +11,6 @@ import {
   KEY_ROOT_MIDI,
   degreeToMidi,
   hashString,
-  maxScaleDegree,
   melodyForLine,
   mulberry32,
 } from "./melody.js";
@@ -60,14 +59,13 @@ export function compileSong(inputState) {
     const singerIndexes = isAll
       ? state.performers.map((_, idx) => idx)
       : [performerIndex];
-    const maxDeg = maxScaleDegree(state.scale);
 
     const midiFor = (singerIndex, noteIndex) => {
       const n = notes[noteIndex];
       if (!n) return null;
       return singerIndex === performerIndex
         ? n.midi
-        : degreeToMidi(rootMidi, state.scale, Math.min(n.degree + 2, maxDeg));
+        : degreeToMidi(rootMidi, state.scale, n.degree + 2); // a third above
     };
 
     notes.forEach((note, unitIndex) => {

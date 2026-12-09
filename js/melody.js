@@ -55,7 +55,10 @@ export function letterOffsetSteps(letter) {
 
 function maxDegree(scaleName) {
   let d = 0;
-  while (scaleSemis(scaleName, d + 1) <= 19) d += 1; // ~octave + fifth (§6)
+  // One octave: a singable range that keeps f0 low enough for formants to
+  // be heard as vowels (an octave+fifth pushed the default voice into
+  // whistle territory where formant structure collapses).
+  while (scaleSemis(scaleName, d + 1) <= 12) d += 1;
   return d;
 }
 

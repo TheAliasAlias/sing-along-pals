@@ -8,7 +8,7 @@ describe("sanitizeState", () => {
       const { state } = sanitizeState(bad);
       assert.equal(state.tempo, 100);
       assert.equal(state.style, "sunny");
-      assert.equal(state.performers[0].voiceId, "bloop");
+      assert.equal(state.performers[0].voiceId, "pip");
       assert.ok(state.lines.length >= 1);
     }
   });
@@ -45,7 +45,7 @@ describe("sanitizeState", () => {
     const { state, notices } = sanitizeState({
       performers: [{ voiceId: "gone-voice", character: { species: "dragon" } }],
     });
-    assert.equal(state.performers[0].voiceId, "bloop");
+    assert.equal(state.performers[0].voiceId, "pip");
     assert.equal(state.performers[0].character.species, "cat");
     assert.ok(notices.some((n) => n.includes("Unknown voice")));
   });

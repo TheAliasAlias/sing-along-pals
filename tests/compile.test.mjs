@@ -76,7 +76,7 @@ describe("compileSong (Phase 1)", () => {
     const state = defaultState();
     state.performers = [{ voiceId: "nope", character: state.performers[0].character }];
     const timeline = compileSong(state);
-    assert.ok(vocals(timeline).every((v) => v.voiceId === "bloop"));
+    assert.ok(vocals(timeline).every((v) => v.voiceId === "pip"));
   });
 
   it("cues carry what visuals need: line units and note envelopes", () => {
@@ -106,14 +106,14 @@ describe("compileSong (Phase 1)", () => {
     const state = defaultState();
     state.performers.push(
       { voiceId: "mumbly", character: state.performers[0].character },
-      { voiceId: "songful", character: state.performers[0].character },
+      { voiceId: "momo", character: state.performers[0].character },
     );
     state.lines = [{ text: "hello sunny day", performer: "all" }];
     const timeline = compileSong(state);
     const lineVocals = vocals(timeline).filter((v) => v.lineIndex === 0);
     const byPerformer = [0, 1, 2].map((i) => lineVocals.filter((v) => v.performerIndex === i));
     assert.ok(byPerformer.every((list) => list.length > 0 && list.length === byPerformer[0].length));
-    assert.deepEqual(byPerformer.map((l) => l[0].voiceId), ["bloop", "mumbly", "songful"]);
+    assert.deepEqual(byPerformer.map((l) => l[0].voiceId), ["pip", "mumbly", "momo"]);
     // Harmony is +2 scale steps above lead on the same unit (major pent:
     // +2 steps from degree 0 is +4 semitones; check a positive interval
     // that stays on the C major pentatonic).
@@ -140,6 +140,6 @@ describe("compileSong (Phase 1)", () => {
     const byLine = [0, 1].map(
       (i) => vocals(timeline).find((v) => v.lineIndex === i)?.voiceId,
     );
-    assert.deepEqual(byLine, ["bloop", "mumbly"]);
+    assert.deepEqual(byLine, ["pip", "mumbly"]);
   });
 });

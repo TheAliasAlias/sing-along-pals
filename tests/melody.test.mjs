@@ -34,11 +34,11 @@ describe("melodyForLine", () => {
     );
   });
 
-  it("keeps notes in range (root .. root+octave+fifth) and on the scale", () => {
+  it("keeps notes within an octave of the root and on the scale", () => {
     const { notes } = melodyFor("hello there sunny banana world sing along", 99);
     const pent = new Set([0, 2, 4, 7, 9]);
     for (const note of notes) {
-      assert.ok(note.midi >= 60 && note.midi <= 60 + 19, `midi ${note.midi} in range`);
+      assert.ok(note.midi >= 60 && note.midi <= 60 + 12, `midi ${note.midi} in range`);
       assert.ok(pent.has(relPc(note.midi)), `midi ${note.midi} on major pentatonic`);
     }
   });

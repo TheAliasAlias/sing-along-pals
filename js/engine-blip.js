@@ -9,10 +9,7 @@
 // stop times so nothing leaks.
 
 import { noiseBurst } from "./noise.js";
-
-export function midiToFreq(midi) {
-  return 440 * 2 ** ((midi - 69) / 12);
-}
+import { midiToFreq } from "./audio-math.js";
 
 const DEFAULT_VOWELS = {
   a: [800, 1200],

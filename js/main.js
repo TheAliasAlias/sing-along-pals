@@ -28,7 +28,10 @@ import {
   videoFileExtension,
 } from "./record.js";
 
-const STORAGE_KEY = "singalong.v1";
+// v2: the default voice became a sung formant voice. Bumping the key drops
+// stale v1 settings so returning visitors hear the new engine instead of
+// the old cached "bloop" blips. Shared links still carry explicit voices.
+const STORAGE_KEY = "singalong.v2";
 const SPECIES_OPTIONS = [
   ["cat", "Cat"],
   ["bear", "Bear"],

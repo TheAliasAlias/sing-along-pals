@@ -45,7 +45,7 @@ describe("character drawing", () => {
     const ctx = fakeCanvasCtx();
     const performers = [
       { voiceId: "bloop", character: { species: "cat", colorIndex: 0, accessory: "bow", name: "Pip" } },
-      { voiceId: "songful", character: { species: "bunny", colorIndex: 3, accessory: "hat", name: "Momo" } },
+      { voiceId: "momo", character: { species: "bunny", colorIndex: 3, accessory: "hat", name: "Momo" } },
       { voiceId: "baritone", character: { species: "bear", colorIndex: 6, accessory: "glasses", name: "Bruno" } },
       { voiceId: "beepo", character: { species: "bird", colorIndex: 4, accessory: "none", name: "Pippa" } },
     ];

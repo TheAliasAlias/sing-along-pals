@@ -1,10 +1,73 @@
 // Voice registry — data only (DESIGN §7a). Adding a voice = adding one
 // object here; the picker and engines pick it up with no other changes.
 // `id` is permanent: it is stored in share links and song files.
+//
+// Engines:
+//   "sing"  — source-filter formant synth (glottal pulse + F1-F4 cascade,
+//             consonant articulation). The human/Tomodachi-like voices.
+//   "blip"  — Animalese-style short voiced babble.
+//   square-wave blip is the deliberate robot.
 
-export const DEFAULT_VOICE_ID = "bloop";
+export const DEFAULT_VOICE_ID = "pip";
 
 export const VOICES = [
+  {
+    // The default: a small, bright sung voice. Cute-creature formant
+    // scaling (1.15) keeps it in Tomodachi territory without chipmunking.
+    id: "pip",
+    name: "Pip",
+    engine: "sing",
+    waveform: "glottal",
+    transpose: 0,
+    jitterCents: 6,
+    env: { attack: 0.018, decay: 0.08, sustain: 0.85, release: 0.06 },
+    blipMs: { syllable: 120, letter: 60 },
+    vibrato: { rate: 5.4, depthCents: 22, delay: 0.12 },
+    formantScale: 1.34,
+    openQuotient: 0.5,
+    breathiness: 0.38,
+    chestDb: 2,
+    tiltHz: 5600,
+    glide: 0.05,
+    consonantNoise: 0.3,
+    defaultCharacter: { species: "cat", colorIndex: 2 },
+  },
+  {
+    id: "momo",
+    name: "Momo",
+    engine: "sing",
+    waveform: "glottal",
+    transpose: 0,
+    jitterCents: 5,
+    env: { attack: 0.03, decay: 0.1, sustain: 0.8, release: 0.08 },
+    vibrato: { rate: 4.9, depthCents: 16, delay: 0.2 },
+    formantScale: 1.16,
+    openQuotient: 0.56,
+    breathiness: 0.3,
+    chestDb: 4,
+    tiltHz: 4200,
+    glide: 0.06,
+    consonantNoise: 0.28,
+    defaultCharacter: { species: "bunny", colorIndex: 3 },
+  },
+  {
+    id: "baritone",
+    name: "Baritone",
+    engine: "sing",
+    waveform: "glottal",
+    transpose: -12,
+    jitterCents: 4,
+    env: { attack: 0.045, decay: 0.14, sustain: 0.75, release: 0.1 },
+    vibrato: { rate: 4.6, depthCents: 12, delay: 0.26 },
+    formantScale: 0.9,
+    openQuotient: 0.6,
+    breathiness: 0.26,
+    chestDb: 7,
+    tiltHz: 3800,
+    glide: 0.07,
+    consonantNoise: 0.26,
+    defaultCharacter: { species: "bear", colorIndex: 6 },
+  },
   {
     id: "bloop",
     name: "Bloop",
@@ -20,7 +83,7 @@ export const VOICES = [
     formantScale: 1.0,
     consonantNoise: 0.8,
     glide: 0.03,
-    defaultCharacter: { species: "cat", colorIndex: 2 },
+    defaultCharacter: { species: "cat", colorIndex: 0 },
   },
   {
     id: "mumbly",
@@ -47,7 +110,7 @@ export const VOICES = [
     transpose: 12,
     jitterCents: 0, // robotic: perfectly steady pitch
     env: { attack: 0.002, decay: 0.03, sustain: 0, release: 0.01 },
-    blipMs: { syllable: 60, letter: 35 },
+    blipMs: { syllable: 90, letter: 45 },
     vibrato: { rate: 5.5, depthCents: 0, delay: 0.15 },
     vowelPitch: { a: 0, e: 0, i: 0, o: 0, u: 0 },
     vowels: { a: [800, 1200], e: [400, 2000], i: [300, 2300], o: [500, 900], u: [350, 700] },
@@ -55,39 +118,6 @@ export const VOICES = [
     consonantNoise: 0,
     glide: 0,
     defaultCharacter: { species: "bird", colorIndex: 4 },
-  },
-  {
-    id: "songful",
-    name: "Songful",
-    engine: "sing",
-    waveform: "sawtooth",
-    transpose: 12,
-    jitterCents: 8,
-    env: { attack: 0.03, decay: 0.09, sustain: 0.75, release: 0.08 },
-    blipMs: { syllable: 90, letter: 45 },
-    vibrato: { rate: 5.2, depthCents: 32, delay: 0.18 },
-    vowelPitch: { a: 0, e: 0, i: 0, o: 0, u: 0 },
-    vowels: { a: [850, 1250], e: [450, 2000], i: [320, 2300], o: [520, 900], u: [360, 700] },
-    formantScale: 1.0,
-    consonantNoise: 0.35,
-    glide: 0.06,
-    defaultCharacter: { species: "bunny", colorIndex: 3 },
-  },
-  {
-    id: "baritone",
-    name: "Baritone",
-    engine: "sing",
-    waveform: "sawtooth",
-    transpose: 0,
-    jitterCents: 6,
-    env: { attack: 0.045, decay: 0.12, sustain: 0.7, release: 0.1 },
-    blipMs: { syllable: 90, letter: 45 },
-    vibrato: { rate: 4.8, depthCents: 22, delay: 0.25 },
-    vowels: { a: [750, 1150], e: [400, 1800], i: [290, 2100], o: [470, 820], u: [330, 650] },
-    formantScale: 0.78,
-    consonantNoise: 0.3,
-    glide: 0.08,
-    defaultCharacter: { species: "bear", colorIndex: 6 },
   },
   {
     id: "squeaks",

@@ -19,9 +19,14 @@ See `DESIGN.md` for the full design and `PLAN.md` for the phased build plan
 - **Up to 4 performers**, each with a voice, species (cat/bear/bunny/bird),
   body color, accessory, and name. Characters mouth vowel shapes synced to
   the audio clock, hop on stressed beats, and react to `!` and `?`.
-- **6 voices**: Bloop and Mumbly (animalese blips), Beepo (robot), Squeaks
-  (squeaky blips), Songful and Baritone (sustained sung vowels with formants
-  and vibrato).
+- **7 voices.** The default, **Pip**, and **Momo**/**Baritone** are a
+  source-filter *formant synthesizer*: a glottal-pulse excitation driving a
+  cascade of four formant resonators, with articulatory consonants (nasal
+  murmurs, stop bursts, fricative noise), legato portamento, vibrato and
+  breath — the same architecture speech/singing synthesizers use, so it
+  reads as a sung voice rather than a tone. **Bloop**, **Mumbly** and
+  **Squeaks** are animalese-style babble; **Beepo** is a deliberate square
+  robot.
 - **3 backing styles** — Sunny Town, Lazy Lofi, Silly March — all synthesized
   (kick/hat/snare/bass/chords), with key, scale, and tempo controls, plus
   independent voice/backing volumes and a backing mute (a cappella).

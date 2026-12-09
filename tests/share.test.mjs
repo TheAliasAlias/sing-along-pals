@@ -21,7 +21,7 @@ function customState() {
   ];
   state.performers = [
     {
-      voiceId: "songful",
+      voiceId: "momo",
       character: { species: "bunny", colorIndex: 5, accessory: "bow", name: "Momo<L>" },
     },
   ];
@@ -39,7 +39,7 @@ describe("share tokens (plain)", () => {
     assert.deepEqual(notices, []);
     assert.equal(decoded.lines[0].text, state.lines[0].text);
     assert.equal(decoded.lines[0].performer, "all");
-    assert.equal(decoded.performers[0].voiceId, "songful");
+    assert.equal(decoded.performers[0].voiceId, "momo");
     assert.equal(decoded.performers[0].character.species, "bunny");
     assert.equal(decoded.performers[0].character.name, "Momo<L>");
     assert.equal(decoded.tempo, 132);
@@ -93,7 +93,7 @@ describe("song files", () => {
     assert.ok(text.length < 20 * 1024);
     const { state: decoded } = decodeSongFile(text);
     assert.deepEqual(decoded.lines, state.lines);
-    assert.equal(decoded.performers[0].voiceId, "songful");
+    assert.equal(decoded.performers[0].voiceId, "momo");
   });
 
   it("accepts a bare state object too", () => {
@@ -122,7 +122,7 @@ describe("song files", () => {
     const { state: decoded, notices } = decodeSongFile(JSON.stringify(hostile));
     assert.equal(decoded.tempo, 140);
     assert.equal(decoded.style, "sunny");
-    assert.equal(decoded.performers[0].voiceId, "bloop");
+    assert.equal(decoded.performers[0].voiceId, "pip");
     assert.equal(decoded.performers[0].character.species, "cat");
     assert.ok(decoded.lines[0].text.length <= 200);
     assert.ok(notices.length >= 1);

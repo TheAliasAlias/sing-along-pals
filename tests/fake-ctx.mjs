@@ -41,7 +41,14 @@ export function makeFakeCtx() {
       };
     },
     createDynamicsCompressor() {
-      return { connect() {} };
+      return {
+        threshold: fakeParam(),
+        knee: fakeParam(),
+        ratio: fakeParam(),
+        attack: fakeParam(),
+        release: fakeParam(),
+        connect() {},
+      };
     },
     createOscillator() {
       const osc = {
@@ -50,7 +57,11 @@ export function makeFakeCtx() {
         detune: fakeParam(),
         startAt: null,
         stopAt: null,
+        periodicWave: null,
         connect() {},
+        setPeriodicWave(wave) {
+          this.periodicWave = wave;
+        },
         start(when) {
           this.startAt = when;
         },
@@ -60,6 +71,9 @@ export function makeFakeCtx() {
       };
       oscillators.push(osc);
       return osc;
+    },
+    createPeriodicWave(real, imag) {
+      return { __periodicWave: true, harmonics: real.length - 1 };
     },
     createBuffer(channels, length, sampleRate) {
       return {
@@ -85,7 +99,14 @@ export function makeFakeCtx() {
       return src;
     },
     createBiquadFilter() {
-      const filter = { type: "", frequency: fakeParam(), Q: fakeParam(), connect() {} };
+      const filter = {
+        type: "",
+        frequency: fakeParam(),
+        Q: fakeParam(),
+        gain: fakeParam(),
+        detune: fakeParam(),
+        connect() {},
+      };
       filters.push(filter);
       return filter;
     },
