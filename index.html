@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sing-Along Pals</title>
+    <meta
+      name="description"
+      content="Write short lyrics, pick a voice, and hear your characters sing them over simple music. Everything is generated in your browser."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♪</text></svg>"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="app-header">
+        <h1>Sing-Along Pals</h1>
+        <p class="tagline">Type some words, press Play, and listen to them sing.</p>
+      </header>
+
+      <section class="stage-wrap" aria-label="Stage">
+        <canvas id="stage" role="img" aria-label="A character waiting to sing"></canvas>
+      </section>
+
+      <p id="karaoke" class="karaoke" aria-live="polite">Press Play and sing along…</p>
+
+      <section class="editor" aria-label="Lyrics">
+        <div class="section-head">
+          <span class="section-title" id="lyrics-label">Lyrics</span>
+          <button id="add-line" type="button" class="small-button">Add line</button>
+        </div>
+        <div id="line-rows"></div>
+        <p id="lyrics-hint" class="hint">
+          Up to 8 lines and 200 characters. Anything you type will be sung
+          as-is. <span id="lyrics-count"></span>
+        </p>
+      </section>
+
+      <section class="performers-section" aria-label="Performers">
+        <div class="section-head">
+          <h2 class="section-title">Performers</h2>
+          <button id="add-performer" type="button" class="small-button">Add performer</button>
+        </div>
+        <div id="performer-cards"></div>
+        <p class="hint">
+          Give each performer a voice and look, then assign lyric lines to
+          them — or pick “Everyone” to sing in harmony.
+        </p>
+      </section>
+
+      <section class="controls" aria-label="Song controls">
+        <div class="control-row">
+          <span class="control-label" id="mode-label">Singing style</span>
+          <div class="segmented" role="group" aria-labelledby="mode-label">
+            <button id="mode-syllable" type="button" aria-pressed="true">Syllables</button>
+            <button id="mode-letter" type="button" aria-pressed="false">Letters</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <label class="control-label" for="style-select">Backing style</label>
+          <select id="style-select">
+            <option value="sunny">Sunny Town</option>
+            <option value="lofi">Lazy Lofi</option>
+            <option value="march">Silly March</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <label class="control-label" for="key-select">Key</label>
+          <select id="key-select">
+            <option value="C">C</option>
+            <option value="D">D</option>
+            <option value="F">F</option>
+            <option value="G">G</option>
+            <option value="A">A</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <label class="control-label" for="scale-select">Scale</label>
+          <select id="scale-select">
+            <option value="majorPent">Major pentatonic</option>
+            <option value="minorPent">Minor pentatonic</option>
+            <option value="major">Major</option>
+          </select>
+        </div>
+
+        <div class="control-row">
+          <label class="control-label" for="tempo-range">
+            Tempo <output id="tempo-value" for="tempo-range">100</output> BPM
+          </label>
+          <input id="tempo-range" type="range" min="70" max="140" step="1" value="100" />
+        </div>
+
+        <div class="control-row">
+          <label class="control-label" for="backing-toggle">
+            <input id="backing-toggle" type="checkbox" checked /> Backing music
+          </label>
+        </div>
+
+        <div class="control-row">
+          <label class="control-label" for="backing-vol">Backing volume</label>
+          <input id="backing-vol" type="range" min="0" max="100" step="1" value="60" />
+        </div>
+
+        <div class="control-row">
+          <label class="control-label" for="voice-vol">Voice volume</label>
+          <input id="voice-vol" type="range" min="0" max="100" step="1" value="90" />
+        </div>
+
+        <div class="control-row">
+          <button id="remix-tune" type="button" class="secondary-button">Remix tune</button>
+        </div>
+      </section>
+
+      <section class="share-section" aria-label="Share and export">
+        <div class="share-grid">
+          <button id="share-link" type="button" class="action-button">Copy link</button>
+          <button id="save-song" type="button" class="action-button">Save song</button>
+          <label class="action-button action-label" for="song-file">Load song</label>
+          <input id="song-file" type="file" accept=".singalong.json,.json,application/json" hidden />
+          <button id="export-wav" type="button" class="action-button">Export audio (WAV)</button>
+          <button id="record-video" type="button" class="action-button">Record video</button>
+          <button id="native-share" type="button" class="action-button" hidden>Share file…</button>
+          <button id="export-cancel" type="button" class="action-button" hidden>Cancel</button>
+        </div>
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite">
+        Tap Play to start the sound.
+      </p>
+
+      <button id="play-toggle" type="button" class="play-button">▶ Play</button>
+    </main>
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>

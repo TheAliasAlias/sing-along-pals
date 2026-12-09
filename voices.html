@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Voice Lab — Sing-Along Pals</title>
+    <meta name="description" content="Dev tool: tweak a voice parameter by parameter, hear a test phrase, and copy it as JSON into the voice registry." />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♪</text></svg>"
+    />
+    <link rel="stylesheet" href="./css/style.css" />
+    <style>
+      .lab-section {
+        background: var(--surface);
+        border-radius: var(--radius);
+        padding: 6px 16px 12px;
+        box-shadow: 0 2px 10px rgba(51, 48, 46, 0.08);
+        margin-bottom: 16px;
+      }
+      .lab-section h2 {
+        font-size: 1.05rem;
+        margin: 12px 0 4px;
+      }
+      .lab-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 48px;
+        padding: 4px 0;
+      }
+      .lab-row label {
+        flex: 0 0 38%;
+        font-weight: 700;
+        font-size: 0.92rem;
+      }
+      .lab-row input[type="range"] {
+        flex: 1;
+        min-height: 44px;
+        accent-color: var(--accent);
+      }
+      .lab-row output {
+        flex: 0 0 64px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-soft);
+      }
+      .lab-row input[type="text"],
+      .lab-row select {
+        flex: 1;
+        min-height: 44px;
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 2px solid var(--accent);
+        border-radius: 10px;
+        padding: 6px 10px;
+      }
+      .lab-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 4px 0 12px;
+      }
+      #json-preview {
+        background: var(--bg);
+        border: 2px solid var(--accent);
+        border-radius: 12px;
+        padding: 12px;
+        overflow-x: auto;
+        font-size: 0.8rem;
+        line-height: 1.5;
+        white-space: pre;
+      }
+      .back-link {
+        display: inline-block;
+        margin: 8px 0 4px;
+        color: var(--accent-ink);
+        font-weight: 800;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <a class="back-link" href="./index.html">← Back to Sing-Along Pals</a>
+      <header class="app-header">
+        <h1>Voice Lab</h1>
+        <p class="tagline">
+          Start from a shipped voice, tweak every parameter, hear a test
+          phrase, then copy the JSON into <code>VOICES</code> in
+          <code>js/voices.js</code>.
+        </p>
+      </header>
+
+      <section class="lab-section" aria-label="Test phrase">
+        <div class="lab-row">
+          <label for="start-voice">Start from voice</label>
+          <select id="start-voice"></select>
+        </div>
+        <div class="lab-row">
+          <label for="test-phrase">Test phrase</label>
+          <input id="test-phrase" type="text" value="Hello sunny day! Sing it loud?" />
+        </div>
+        <div class="lab-row">
+          <span class="control-label" id="lab-mode-label">Granularity</span>
+          <div class="segmented" role="group" aria-labelledby="lab-mode-label">
+            <button id="lab-mode-syllable" type="button" aria-pressed="true">Syllables</button>
+            <button id="lab-mode-letter" type="button" aria-pressed="false">Letters</button>
+          </div>
+        </div>
+        <div class="lab-actions">
+          <button id="lab-play" type="button" class="small-button">▶ Play test</button>
+          <button id="lab-stop" type="button" class="small-button">■ Stop</button>
+          <button id="lab-new" type="button" class="small-button">New voice</button>
+        </div>
+        <p id="lab-status" class="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <div id="lab-fields"></div>
+
+      <section class="lab-section" aria-label="Voice JSON">
+        <h2>Copy as JSON</h2>
+        <p class="hint">
+          Paste this object into the <code>VOICES</code> array in
+          <code>js/voices.js</code>. Keep the <code>id</code> unique and
+          permanent — share links store it.
+        </p>
+        <div class="lab-actions">
+          <button id="lab-copy" type="button" class="small-button">Copy JSON</button>
+        </div>
+        <pre id="json-preview"></pre>
+      </section>
+    </main>
+    <script type="module" src="./js/voice-lab.js"></script>
+  </body>
+</html>

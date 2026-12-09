@@ -1,0 +1,37 @@
+// Shared event -> audio dispatch, used identically by the live player and
+// the offline renderer (DESIGN §4: engines accept any BaseAudioContext and
+// never know whether they are live or offline). This single switch is the
+// guarantee that an exported WAV/video matches live playback note-for-note.
+
+import { playBlip } from "./engine-blip.js";
+import { playSing } from "./engine-sing.js";
+import { playBass, playChord, playHat, playKick, playSnare } from "./backing.js";
+import { getVoice } from "./voices.js";
+
+export function scheduleEvent(ctx, event, atSec, durSec, { voiceDest, backingDest }) {
+  switch (event.type) {
+    case "vocal": {
+      const voice = getVoice(event.voiceId);
+      if (voice.engine === "sing") playSing(ctx, voiceDest, atSec, durSec, event, voice);
+      else playBlip(ctx, voiceDest, atSec, durSec, event, voice);
+      break;
+    }
+    case "kick":
+      playKick(ctx, backingDest, atSec, event.velocity);
+      break;
+    case "hat":
+      playHat(ctx, backingDest, atSec, event.velocity);
+      break;
+    case "snare":
+      playSnare(ctx, backingDest, atSec, event.velocity);
+      break;
+    case "bass":
+      playBass(ctx, backingDest, atSec, durSec, event.midi, event.velocity);
+      break;
+    case "chord":
+      playChord(ctx, backingDest, atSec, durSec, event.midis, event.velocity, event.waveform);
+      break;
+    default:
+      break; // cues are visual only
+  }
+}

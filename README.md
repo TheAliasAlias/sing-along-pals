@@ -1,0 +1,84 @@
+# Sing-Along Pals (working title)
+
+A browser toy: write short lyrics, pick characters and voices, choose a
+backing track, and hear your pals sing it back — animalese blips or
+sustained sung vowels, all synthesized live with the Web Audio API.
+No audio files, no backend, no accounts.
+
+See `DESIGN.md` for the full design and `PLAN.md` for the phased build plan
+(all phases implemented).
+
+## Features
+
+- **Write lyrics** (up to 8 lines / 200 characters), one row per line, each
+  assigned to a performer or to **Everyone** (harmony a third above the lead).
+- **Syllables or Letters** singing mode, switchable live (applies at the next
+  loop, like other edits).
+- **Up to 4 performers**, each with a voice, species (cat/bear/bunny/bird),
+  body color, accessory, and name. Characters mouth vowel shapes synced to
+  the audio clock, hop on stressed beats, and react to `!` and `?`.
+- **6 voices**: Bloop and Mumbly (animalese blips), Beepo (robot), Squeaks
+  (squeaky blips), Songful and Baritone (sustained sung vowels with formants
+  and vibrato).
+- **3 backing styles** — Sunny Town, Lazy Lofi, Silly March — all synthesized
+  (kick/hat/snare/bass/chords), with key, scale, and tempo controls, plus
+  independent voice/backing volumes and a backing mute (a cappella).
+- **Share** a link (`#s=…`, compressed where supported), **save/load** a
+  `.singalong.json` song file (button or drag-and-drop), **export WAV**
+  audio, **record video** (WebM/MP4 where supported), and native share on
+  mobile where available.
+- Settings persist in `localStorage`; a shared link's state overrides them.
+- Works at 360px wide, keyboard-operable, dark-mode aware, and honors
+  `prefers-reduced-motion` (no hops/particles; mouths still move).
+
+## Run it locally
+
+No build step and no dependencies — any static server works:
+
+```bash
+python3 -m http.server 8000
+# then open http://localhost:8000/
+```
+
+## Deploy (GitHub Pages)
+
+Push this folder to a GitHub repo, then in **Settings → Pages** choose
+**Deploy from a branch**, select the branch and `/ (root)`. All paths are
+relative, so it also works as a project site under
+`username.github.io/repo-name/`. Total payload is well under 500 KB.
+
+## Tests
+
+Pure modules (lyrics, melody, compile, state validation, share round-trips,
+WAV encoding, scheduling) are covered by tests using the built-in Node test
+runner — no test dependencies to install:
+
+```bash
+node --test tests/
+# (or, on a machine with Bun instead of Node: bun test tests/)
+```
+
+## Adding a voice
+
+1. Add one object to `VOICES` in `js/voices.js` (see the existing voices for
+   the field list; missing fields fall back to engine defaults). It appears
+   in the picker automatically — no other code changes.
+2. Use the **voice lab** at `voices.html` to tune by ear: sliders for every
+   field, a test phrase in syllables/letters mode, and *Copy JSON* to paste
+   into the registry.
+3. **Voice IDs are permanent** — they're stored in share links and song
+   files. Never rename an existing ID; unknown IDs in links fall back to the
+   default voice with a notice.
+
+## Notes
+
+- **No filters:** lyrics are never censored. Whatever you type is sung
+  as-is (subject to the 8-line / 200-character limits). Imported songs and
+  links are still validated for shape and size, and all lyric text is
+  rendered with `textContent` — that's about safety, not language.
+- **Audio start:** browsers require a user gesture before sound — the first
+  tap on Play creates/resumes the `AudioContext`.
+- **Video recording** uses `MediaRecorder` + `canvas.captureStream()`. Where
+  unsupported (e.g. older iOS Safari) the Record button is hidden.
+- Everything is generated in the browser: no samples, no uploads, and a song
+  file or link is the whole state (minus the transient playing flag).
