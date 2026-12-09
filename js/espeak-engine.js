@@ -13,16 +13,23 @@
 // Batching matters: one module instance per syllable costs ~165 ms; one
 // call for ~10 syllables costs ~240 ms total.
 
+import { midiToFreq } from "./audio-math.js";
+
 const VENDOR_BASE = new URL("./vendor/espeak/", import.meta.url).href;
 
 // Per-variant pitch mapping (measured): F0 at -p 30, and the growth per
 // -p step. Used to synthesize near the song's pitch and keep the playback
 // rate close to 1 so vowels stay intelligible.
+// Measured by harmonic spacing on a sustained /a/ (two -p points each), and
+// clamped to the range the engine actually reaches: roughly 70-160 Hz for the
+// male variants, 145-330 Hz for the female ones. Notes outside that range
+// must be resampled, which shifts formants — so studio voices sing in a range
+// eSpeak can produce natively.
 const PITCH_MAP = {
-  "en": { atP30: 72, growth: 1.0099 },
-  "en+m3": { atP30: 74, growth: 1.0099 },
-  "en+f3": { atP30: 147, growth: 1.0101 },
-  "en+f5": { atP30: 147, growth: 1.0104 },
+  "en": { atP30: 71, growth: 1.0117 },
+  "en+m3": { atP30: 72, growth: 1.0117 },
+  "en+f3": { atP30: 142, growth: 1.0112 },
+  "en+f5": { atP30: 145, growth: 1.0119 },
 };
 
 let factoryPromise = null;
@@ -197,35 +204,51 @@ export async function synthesizeBatch(texts, { variant = "en+f3", pitch = 85, sp
  * Build a bank for a song: one entry per unique syllable per studio voice.
  * onProgress(0..1) is called between batches.
  */
+/** The -p value used to synthesize a given note for this voice. */
+export function speakPitchFor(event, voice) {
+  const config = voice?.espeak ?? {};
+  if (config.pitch != null) return config.pitch;
+  const variant = config.variant ?? "en+f3";
+  const hz = midiToFreq((event.midi ?? 60) + (voice?.transpose ?? 0));
+  return pitchForFrequency(variant, hz);
+}
+
+/**
+ * Build a bank for a song. Notes are grouped by synthesis pitch so each
+ * syllable is rendered by eSpeak at (very nearly) the pitch it will be sung
+ * at — playback then needs almost no resampling, which is what preserves the
+ * formants and keeps vowels intelligible.
+ */
 export async function prepareSpeakBank({ vocalEvents, voicesById, onProgress = null }) {
   const bank = new Map();
-  const byVoice = new Map();
+  const groups = new Map(); // `${voiceId}|${pitch}` -> { voiceId, voice, pitch, texts:Set }
   for (const event of vocalEvents) {
     const voice = voicesById.get(event.voiceId);
     if (!voice || voice.engine !== "speak") continue;
     const text = String(event.unit?.text ?? "").trim();
     if (!text) continue;
-    if (!byVoice.has(event.voiceId)) byVoice.set(event.voiceId, { voice, texts: new Set() });
-    byVoice.get(event.voiceId).texts.add(text);
+    const pitch = speakPitchFor(event, voice);
+    const key = `${event.voiceId}|${pitch}`;
+    if (!groups.has(key)) {
+      groups.set(key, { voiceId: event.voiceId, voice, pitch, texts: new Set() });
+    }
+    groups.get(key).texts.add(text);
   }
 
-  const groups = [...byVoice.entries()];
-  const totalTexts = groups.reduce((n, [, g]) => n + g.texts.size, 0);
+  const totalTexts = [...groups.values()].reduce((n, g) => n + g.texts.size, 0);
   if (totalTexts === 0) return bank;
 
   let done = 0;
-  for (const [voiceId, { voice, texts }] of groups) {
+  for (const { voiceId, voice, pitch, texts } of groups.values()) {
     const config = voice.espeak ?? {};
     const variant = config.variant ?? "en+f3";
     const speed = config.speed ?? 150;
-    const targetHz = config.pitchHz ?? 260;
-    const pitch = config.pitch ?? pitchForFrequency(variant, targetHz);
     const list = [...texts];
     const BATCH = 8;
     for (let i = 0; i < list.length; i += BATCH) {
       const chunk = list.slice(i, i + BATCH);
       const results = await synthesizeBatch(chunk, { variant, pitch, speed });
-      chunk.forEach((text, j) => bank.set(`${voiceId}|${text}`, results[j]));
+      chunk.forEach((text, j) => bank.set(`${voiceId}|${pitch}|${text}`, results[j]));
       done += chunk.length;
       onProgress?.(Math.min(1, done / totalTexts));
     }
@@ -234,6 +257,6 @@ export async function prepareSpeakBank({ vocalEvents, voicesById, onProgress = n
 }
 
 /** Raw samples for a note, or undefined. */
-export function lookupSample(bank, voiceId, text) {
-  return bank?.get(`${voiceId}|${String(text ?? "").trim()}`);
+export function lookupSample(bank, voiceId, pitch, text) {
+  return bank?.get(`${voiceId}|${pitch}|${String(text ?? "").trim()}`);
 }
