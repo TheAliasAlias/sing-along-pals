@@ -6,7 +6,7 @@
 // contains real consonants and vowel transitions, articulation comes from
 // eSpeak; our timeline only chooses pitch and duration.
 
-import { midiToFreq } from "./audio-math.js";
+import { midiToFreq } from "./audio-math.js?v=20261210a";
 
 // One AudioBuffer per (context, sample) — building a buffer per note would
 // be wasteful, and contexts can't share buffers.

@@ -13,7 +13,7 @@
 // Batching matters: one module instance per syllable costs ~165 ms; one
 // call for ~10 syllables costs ~240 ms total.
 
-import { midiToFreq } from "./audio-math.js";
+import { midiToFreq } from "./audio-math.js?v=20261210a";
 
 const VENDOR_BASE = new URL("./vendor/espeak/", import.meta.url).href;
 

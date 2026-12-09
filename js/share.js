@@ -4,7 +4,7 @@
 // sanitizeState() before anyone touches it. Rendered with textContent
 // by callers; nothing here generates HTML.
 
-import { sanitizeState, toPersistable } from "./state.js";
+import { sanitizeState, toPersistable } from "./state.js?v=20261210a";
 
 export const MAX_SONG_FILE_CHARS = 20 * 1024;
 export const MAX_SHARE_TOKEN_CHARS = 20000;

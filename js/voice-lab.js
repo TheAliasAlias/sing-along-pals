@@ -3,11 +3,11 @@
 // Edits a draft clone; nothing touches the shipped registry until a human
 // pastes the JSON into js/voices.js.
 
-import { VOICES, getVoice } from "./voices.js";
-import { playBlip } from "./engine-blip.js";
-import { playSing } from "./engine-sing.js";
-import { unitsForLine } from "./lyrics.js";
-import { hashString, melodyForLine, mulberry32 } from "./melody.js";
+import { VOICES, getVoice } from "./voices.js?v=20261210a";
+import { playBlip } from "./engine-blip.js?v=20261210a";
+import { playSing } from "./engine-sing.js?v=20261210a";
+import { unitsForLine } from "./lyrics.js?v=20261210a";
+import { hashString, melodyForLine, mulberry32 } from "./melody.js?v=20261210a";
 
 const $ = (id) => document.getElementById(id);
 const startSelect = $("start-voice");

@@ -3,8 +3,8 @@
 // All imported state (share links, song files, localStorage) passes through
 // sanitizeState() before use — imported text is untrusted (§2, §11).
 
-import { DEFAULT_VOICE_ID, isKnownVoice } from "./voices.js";
-import { sanitizeTuning } from "./tuning.js";
+import { DEFAULT_VOICE_ID, isKnownVoice } from "./voices.js?v=20261210a";
+import { sanitizeTuning } from "./tuning.js?v=20261210a";
 
 export const LIMITS = {
   maxLines: 8,

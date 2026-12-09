@@ -5,13 +5,13 @@
 // particles, and the karaoke highlight off the audio clock.
 // All user text reaches the DOM via textContent/value properties only.
 
-import { compileSong } from "./compile.js";
-import { createState, toPersistable } from "./state.js";
-import { Player } from "./player.js";
-import { VOICES, getVoice } from "./voices.js";
-import { BODY_COLORS, NoteParticles, drawStage } from "./character.js";
-import { TUNING_CONTROLS, VOICE_PRESETS, applyTuning, resolveTuning } from "./tuning.js";
-import { prepareSpeakBank, prepareSpeechBank } from "./espeak-engine.js";
+import { compileSong } from "./compile.js?v=20261210a";
+import { createState, toPersistable } from "./state.js?v=20261210a";
+import { Player } from "./player.js?v=20261210a";
+import { VOICES, getVoice } from "./voices.js?v=20261210a";
+import { BODY_COLORS, NoteParticles, drawStage } from "./character.js?v=20261210a";
+import { TUNING_CONTROLS, VOICE_PRESETS, applyTuning, resolveTuning } from "./tuning.js?v=20261210a";
+import { prepareSpeakBank, prepareSpeechBank } from "./espeak-engine.js?v=20261210a";
 import {
   SHARE_URL_WARN_LENGTH,
   decodeShareTokenAsync,
@@ -21,14 +21,14 @@ import {
   hashForToken,
   shareTokenFromHash,
   songFileName,
-} from "./share.js";
-import { renderSongWav } from "./render.js";
+} from "./share.js?v=20261210a";
+import { renderSongWav } from "./render.js?v=20261210a";
 import {
   isVideoRecordingSupported,
   pickVideoMimeType,
   startRecording,
   videoFileExtension,
-} from "./record.js";
+} from "./record.js?v=20261210a";
 
 // v2: the default voice became a sung formant voice. Bumping the key drops
 // stale v1 settings so returning visitors hear the new engine instead of
@@ -595,12 +595,14 @@ syncLineRows(store.getState());
 syncPerformerCards(store.getState());
 
 modeSingBtn?.addEventListener("click", () => {
+  const wasSinging = store.getState().mode === "sing";
   store.setState({ mode: "sing" });
-  noteIfPlaying("Playing — switching to singing at the next loop.");
+  if (!wasSinging) void restartPlayback();
 });
 modeSpeakBtn?.addEventListener("click", () => {
+  const wasSpeaking = store.getState().mode === "speak";
   store.setState({ mode: "speak" });
-  noteIfPlaying("Playing — switching to speech at the next loop.");
+  if (!wasSpeaking) void restartPlayback();
 });
 modeSyllableBtn.addEventListener("click", () => {
   store.setState({ granularity: "syllable" });
@@ -808,38 +810,63 @@ sizeCanvas();
 requestAnimationFrame(drawStageFrame);
 
 // --- Play/Stop -------------------------------------------------------------------
+function stopPlayback() {
+  player?.stop();
+  clearVisuals();
+  playButton.textContent = "▶ Play";
+}
+
+async function startPlayback() {
+  const activePlayer = await ensurePlayer();
+  const s = store.getState();
+  const timeline = compileSong(s);
+  if (needsStudio(voicesById(s))) {
+    playButton.disabled = true;
+    setStatus("Loading studio voice (18 MB, first time only)…");
+    await warmStudioBank(timeline, {
+      onProgress: (p) => setStatus(`Preparing studio voice… ${Math.round(p * 100)}%`),
+    });
+    playButton.disabled = false;
+  }
+  await activePlayer.play(timeline, {
+    voiceVol: s.voiceVol,
+    backingVol: s.backingVol,
+    backingOn: s.backingOn,
+    speakBank: liveSpeakBank,
+    getNextTimeline: () => compileSong(store.getState()),
+  });
+  playButton.textContent = "■ Stop";
+  setStatus(
+    s.mode === "speak"
+      ? "Speaking…"
+      : s.granularity === "letter"
+        ? "Playing letters…"
+        : "Playing…",
+  );
+}
+
 async function togglePlay() {
   try {
     if (player?.playing) {
-      player.stop();
-      clearVisuals();
-      playButton.textContent = "▶ Play";
+      stopPlayback();
       setStatus("Stopped.");
       return;
     }
-    const activePlayer = await ensurePlayer();
-    const s = store.getState();
-    const timeline = compileSong(s);
-    const hadStudio = needsStudio(voicesById(s));
-    if (hadStudio) {
-      playButton.disabled = true;
-      setStatus("Loading studio voice (18 MB, first time only)…");
-      await warmStudioBank(timeline, {
-        onProgress: (p) => setStatus(`Preparing studio voice… ${Math.round(p * 100)}%`),
-      });
-      playButton.disabled = false;
-    }
-    await activePlayer.play(timeline, {
-      voiceVol: s.voiceVol,
-      backingVol: s.backingVol,
-      backingOn: s.backingOn,
-      speakBank: liveSpeakBank,
-      getNextTimeline: () => compileSong(store.getState()),
-    });
-    playButton.textContent = "■ Stop";
-    setStatus(s.granularity === "letter" ? "Playing letters…" : "Playing…");
+    await startPlayback();
   } catch (err) {
     playButton.textContent = "▶ Play";
+    setStatus(`Sorry, that didn't work: ${err?.message ?? err}`);
+  }
+}
+
+// Switching between singing and speech changes the whole event stream, so
+// restart immediately rather than waiting for the next loop boundary.
+async function restartPlayback() {
+  if (!player?.playing) return;
+  stopPlayback();
+  try {
+    await startPlayback();
+  } catch (err) {
     setStatus(`Sorry, that didn't work: ${err?.message ?? err}`);
   }
 }

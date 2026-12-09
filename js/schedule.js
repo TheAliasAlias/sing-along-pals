@@ -3,13 +3,13 @@
 // never know whether they are live or offline). This single switch is the
 // guarantee that an exported WAV/video matches live playback note-for-note.
 
-import { playBlip } from "./engine-blip.js";
-import { playSing } from "./engine-sing.js";
-import { playBass, playChord, playHat, playKick, playSnare } from "./backing.js";
-import { getVoice } from "./voices.js";
-import { voiceForEvent } from "./tuning.js";
-import { playSpeak, playSpeech } from "./engine-speak.js";
-import { lookupSample, lookupSpeechSample, speakPitchFor } from "./espeak-engine.js";
+import { playBlip } from "./engine-blip.js?v=20261210a";
+import { playSing } from "./engine-sing.js?v=20261210a";
+import { playBass, playChord, playHat, playKick, playSnare } from "./backing.js?v=20261210a";
+import { getVoice } from "./voices.js?v=20261210a";
+import { voiceForEvent } from "./tuning.js?v=20261210a";
+import { playSpeak, playSpeech } from "./engine-speak.js?v=20261210a";
+import { lookupSample, lookupSpeechSample, speakPitchFor } from "./espeak-engine.js?v=20261210a";
 
 export function scheduleEvent(ctx, event, atSec, durSec, { voiceDest, voiceDestFor, backingDest, speakBank }) {
   switch (event.type) {
@@ -51,7 +51,12 @@ export function scheduleEvent(ctx, event, atSec, durSec, { voiceDest, voiceDestF
       const voice = voiceForEvent(event, getVoice);
       const dest = voiceDestFor ? voiceDestFor(event) : voiceDest;
       const sample = lookupSpeechSample(speakBank, event.voiceId, event.lineIndex);
-      playSpeech(ctx, dest, atSec, durSec, event, voice, sample);
+      if (!playSpeech(ctx, dest, atSec, durSec, event, voice, sample) && event.units?.length) {
+        // No sample (engine failed or bank not ready): sing the first unit
+        // rather than going silent.
+        voiceDestFor?.(event);
+        playSing(ctx, dest, atSec, durSec, { ...event, midi: 60, unit: event.units[0] }, voice);
+      }
       break;
     }
     default:

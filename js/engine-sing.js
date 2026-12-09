@@ -19,10 +19,10 @@
 // live playback and offline WAV export are sample-identical. All sources
 // get stop times; nothing leaks.
 
-import { midiToFreq } from "./audio-math.js";
-import { glottalPeriodicWave } from "./glottal.js";
-import { applyFormantScale, onsetPlan, vowelFormants } from "./phonemes.js";
-import { noiseBurst, getNoiseBuffer } from "./noise.js";
+import { midiToFreq } from "./audio-math.js?v=20261210a";
+import { glottalPeriodicWave } from "./glottal.js?v=20261210a";
+import { applyFormantScale, onsetPlan, vowelFormants } from "./phonemes.js?v=20261210a";
+import { noiseBurst, getNoiseBuffer } from "./noise.js?v=20261210a";
 
 const SOURCE_GAIN = 0.42;
 const FORMANT_GAINS_DB = [13, 10.5, 7.5, 4];

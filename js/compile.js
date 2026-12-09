@@ -5,16 +5,16 @@
 // always included; muting/volume is a player-side gain, so live playback
 // and offline export route identically.
 
-import { sanitizeState } from "./state.js";
-import { textToLineUnits, unitsForLine } from "./lyrics.js";
+import { sanitizeState } from "./state.js?v=20261210a";
+import { textToLineUnits, unitsForLine } from "./lyrics.js?v=20261210a";
 import {
   KEY_ROOT_MIDI,
   degreeToMidi,
   hashString,
   melodyForLine,
   mulberry32,
-} from "./melody.js";
-import { generateBacking, getChord } from "./backing.js";
+} from "./melody.js?v=20261210a";
+import { generateBacking, getChord } from "./backing.js?v=20261210a";
 
 /**
  * Speak mode: each line is one eSpeak utterance with natural prosody, played

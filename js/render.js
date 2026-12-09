@@ -5,14 +5,14 @@
 // 0.5 s; setting token.cancelled = true stops the render (the pending
 // startRendering() promise is simply abandoned).
 
-import { sanitizeState } from "./state.js";
-import { compileSong } from "./compile.js";
-import { scheduleEvent } from "./schedule.js";
-import { createMixer } from "./mix.js";
-import { prepareSpeakBank, prepareSpeechBank } from "./espeak-engine.js";
-import { applyTuning } from "./tuning.js";
-import { getVoice } from "./voices.js";
-import { encodeWavToBlob } from "./export-wav.js";
+import { sanitizeState } from "./state.js?v=20261210a";
+import { compileSong } from "./compile.js?v=20261210a";
+import { scheduleEvent } from "./schedule.js?v=20261210a";
+import { createMixer } from "./mix.js?v=20261210a";
+import { prepareSpeakBank, prepareSpeechBank } from "./espeak-engine.js?v=20261210a";
+import { applyTuning } from "./tuning.js?v=20261210a";
+import { getVoice } from "./voices.js?v=20261210a";
+import { encodeWavToBlob } from "./export-wav.js?v=20261210a";
 
 export const RENDER_SAMPLE_RATE = 44100;
 export const RENDER_TAIL_SEC = 1;

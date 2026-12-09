@@ -4,8 +4,8 @@
 // Events are part of the compiled timeline like vocal events; the player
 // routes them to a separate gain so backing can be muted independently.
 
-import { KEY_ROOT_MIDI, KEY_PC } from "./melody.js";
-import { getNoiseBuffer } from "./noise.js";
+import { KEY_ROOT_MIDI, KEY_PC } from "./melody.js?v=20261210a";
+import { getNoiseBuffer } from "./noise.js?v=20261210a";
 
 // Chord pitch classes are relative semitones from the key root, root first.
 export const BACKING_STYLES = {

@@ -8,8 +8,8 @@
 // flat beep on a direct path. Accepts any BaseAudioContext; all nodes get
 // stop times so nothing leaks.
 
-import { noiseBurst } from "./noise.js";
-import { midiToFreq } from "./audio-math.js";
+import { noiseBurst } from "./noise.js?v=20261210a";
+import { midiToFreq } from "./audio-math.js?v=20261210a";
 
 const DEFAULT_VOWELS = {
   a: [800, 1200],

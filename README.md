@@ -78,16 +78,51 @@ python3 -m http.server 8000
 # then open http://localhost:8000/
 ```
 
-## Tests
+## Working on this repo
 
-Pure modules (lyrics, melody, compile, state validation, share round-trips,
-WAV encoding, scheduling) are covered by tests using the built-in Node test
-runner — no test dependencies to install:
+Everything is static: no install, no build step, no dependencies.
+
+```bash
+python3 -m http.server 8000    # then open http://localhost:8000/
+```
+
+**Tests** (pure modules: lyrics, melody, compile, state validation, tuning,
+share round-trips, WAV encoding, scheduling). Uses the built-in Node runner:
 
 ```bash
 node --test tests/
-# (or, on a machine with Bun instead of Node: bun test tests/)
+# or, with Bun instead of Node:
+bun test tests/
 ```
+
+**After editing any file in `js/`**, bump the cache-busting version so
+browsers load the new modules instead of a cached mix of old and new:
+
+```bash
+node scripts/bump-version.mjs 20261210b
+```
+
+Every relative import carries that `?v=` tag; the script rewrites them all.
+
+Note: `js/vendor/espeak/` is ~18 MB, so clones and the first page load are
+large by design. The engine is only fetched when a Studio voice is used.
+
+## Layout
+
+| Path | Purpose |
+|---|---|
+| `js/lyrics.js` | text → syllables/letters (pure) |
+| `js/melody.js` | units → notes, seeded (pure) |
+| `js/compile.js` | state → timeline (pure) |
+| `js/espeak-engine.js` | eSpeak NG loading, batched synthesis, speech bank |
+| `js/engine-*.js` | speak / sing / blip playback engines |
+| `js/voices.js` | voice registry (data only) |
+| `js/tuning.js` | per-performer voice controls + presets |
+| `js/voice-fx.js`, `js/mix.js` | character DSP bus and mixer |
+| `js/player.js`, `js/render.js` | live scheduler and offline render |
+| `js/share.js`, `js/export-wav.js`, `js/record.js` | sharing and export |
+| `js/character.js` | Canvas characters and stage |
+| `voices.html`, `js/voice-lab.js` | dev voice lab |
 
 ## Adding a voice
 

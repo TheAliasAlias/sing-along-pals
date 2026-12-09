@@ -11,9 +11,9 @@
 // The limiter is deliberate: four singers plus full backing at maximum
 // volume must not clip.
 
-import { getVoice } from "./voices.js";
-import { createVoiceBus } from "./voice-fx.js";
-import { applyTuning } from "./tuning.js";
+import { getVoice } from "./voices.js?v=20261210a";
+import { createVoiceBus } from "./voice-fx.js?v=20261210a";
+import { applyTuning } from "./tuning.js?v=20261210a";
 
 export function createMixer(ctx) {
   const master = ctx.createGain();

@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Static browser toy: write lyrics, pick voices, hear characters sing. No build step, no runtime dependencies.",
   "scripts": {
-    "test": "node --test tests/"
+    "test": "node --test tests/",
+    "bump": "node scripts/bump-version.mjs"
   },
   "license": "GPL-3.0-or-later"
 }

@@ -13,8 +13,8 @@
 // Cues are queued as they are scheduled and drained via pollCues() by the
 // visual loop. One-pass mode (loop: false) is used for video recording.
 
-import { scheduleEvent as scheduleTimelineEvent } from "./schedule.js";
-import { createMixer } from "./mix.js";
+import { scheduleEvent as scheduleTimelineEvent } from "./schedule.js?v=20261210a";
+import { createMixer } from "./mix.js?v=20261210a";
 
 const TICK_MS = 25;
 const SCHEDULE_AHEAD_SEC = 0.12;
