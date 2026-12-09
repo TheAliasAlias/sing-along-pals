@@ -9,7 +9,7 @@ import { sanitizeState } from "./state.js";
 import { compileSong } from "./compile.js";
 import { scheduleEvent } from "./schedule.js";
 import { createMixer } from "./mix.js";
-import { prepareSpeakBank } from "./espeak-engine.js";
+import { prepareSpeakBank, prepareSpeechBank } from "./espeak-engine.js";
 import { applyTuning } from "./tuning.js";
 import { getVoice } from "./voices.js";
 import { encodeWavToBlob } from "./export-wav.js";
@@ -34,11 +34,17 @@ export async function renderSongWav(inputState, { onProgress = null, token = nul
   const voicesById = new Map(
     state.performers.map((p) => [p.voiceId, applyTuning(getVoice(p.voiceId), p.tuning)]),
   );
-  const speakBank = await prepareSpeakBank({
-    vocalEvents: timeline.events.filter((e) => e.type === "vocal"),
-    voicesById,
-    onProgress: (p) => onProgress?.(p * 0.6),
-  });
+  const speakBank = state.mode === "speak"
+    ? await prepareSpeechBank({
+        lines: state.lines,
+        voicesById,
+        onProgress: (p) => onProgress?.(p * 0.6),
+      })
+    : await prepareSpeakBank({
+        vocalEvents: timeline.events.filter((e) => e.type === "vocal"),
+        voicesById,
+        onProgress: (p) => onProgress?.(p * 0.6),
+      });
 
   // Same mixer/FX graph as the live player, so exports match playback.
   const mixer = createMixer(ctx);

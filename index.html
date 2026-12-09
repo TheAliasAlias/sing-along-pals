@@ -56,6 +56,14 @@
 
       <section class="controls" aria-label="Song controls">
         <div class="control-row">
+          <span class="control-label" id="mode-kind-label">Voice mode</span>
+          <div class="segmented" role="group" aria-labelledby="mode-kind-label">
+            <button id="mode-sing" type="button" aria-pressed="true">Sing</button>
+            <button id="mode-speak" type="button" aria-pressed="false">Speak</button>
+          </div>
+        </div>
+
+        <div class="control-row">
           <span class="control-label" id="mode-label">Singing style</span>
           <div class="segmented" role="group" aria-labelledby="mode-label">
             <button id="mode-syllable" type="button" aria-pressed="true">Syllables</button>

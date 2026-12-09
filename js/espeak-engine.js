@@ -256,6 +256,71 @@ export async function prepareSpeakBank({ vocalEvents, voicesById, onProgress = n
   return bank;
 }
 
+// Whole-line speech cache/keys are separate from syllable samples.
+const speechCache = new Map();
+
+/**
+ * Speak mode: synthesize each lyric line as one utterance with the engine's
+ * own prosody (intonation on), which is how the reference generator sounds.
+ */
+export async function prepareSpeechBank({ lines, voicesById, onProgress = null }) {
+  const bank = new Map();
+  const jobs = [];
+  for (const [voiceId, voice] of voicesById) {
+    if (!voice || voice.engine !== "speak") continue;
+    const config = voice.espeak ?? {};
+    const variant = config.variant ?? "en+f3";
+    const speed = config.speed ?? 150;
+    const pitch = config.speechPitch ?? 60;
+    lines.forEach((line, lineIndex) => {
+      const text = String(line.text ?? "").trim();
+      if (!text) return;
+      jobs.push({ voiceId, variant, speed, pitch, text, lineIndex });
+    });
+  }
+  if (jobs.length === 0) return bank;
+
+  const factory = await loadFactory();
+  let done = 0;
+  for (const job of jobs) {
+    const key = `${job.variant}|${job.speed}|${job.pitch}|line:${job.text}`;
+    let sample = speechCache.get(key);
+    if (!sample) {
+      const mod = await factory({
+        arguments: [
+          "-v", job.variant,
+          "-p", String(job.pitch),
+          "-P", "50", // natural intonation
+          "-s", String(job.speed),
+          "-k", "0",
+          "-w", "/out.wav",
+          "--", job.text,
+        ],
+        locateFile: (path) => `${VENDOR_BASE}${path}`,
+        print: () => {},
+        printErr: () => {},
+      });
+      let wav;
+      try {
+        wav = mod.FS.readFile("/out.wav");
+      } catch {
+        throw new Error("The speech engine returned no audio.");
+      }
+      const { samples, sampleRate } = decodeWav(wav);
+      sample = { samples, sampleRate, f0: estimateF0(samples, sampleRate) };
+      speechCache.set(key, sample);
+    }
+    bank.set(`${job.voiceId}|line:${job.lineIndex}`, sample);
+    done += 1;
+    onProgress?.(Math.min(1, done / jobs.length));
+  }
+  return bank;
+}
+
+export function lookupSpeechSample(bank, voiceId, lineIndex) {
+  return bank?.get(`${voiceId}|line:${lineIndex}`);
+}
+
 /** Raw samples for a note, or undefined. */
 export function lookupSample(bank, voiceId, pitch, text) {
   return bank?.get(`${voiceId}|${pitch}|${String(text ?? "").trim()}`);

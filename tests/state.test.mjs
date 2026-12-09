@@ -106,3 +106,11 @@ describe("performer tuning", () => {
     assert.equal(state.performers[0].tuning, undefined);
   });
 });
+
+describe("mode", () => {
+  it("defaults to singing and validates the value", () => {
+    assert.equal(sanitizeState({}).state.mode, "sing");
+    assert.equal(sanitizeState({ mode: "speak" }).state.mode, "speak");
+    assert.equal(sanitizeState({ mode: "shout" }).state.mode, "sing");
+  });
+});

@@ -94,8 +94,15 @@ export function makeFakeCtx() {
       };
     },
     createBuffer(channels, length, sampleRate) {
+      const data = new Float32Array(length);
       return {
-        getChannelData: () => new Float32Array(length),
+        length,
+        sampleRate,
+        numberOfChannels: channels,
+        getChannelData: () => data,
+        copyToChannel(source) {
+          data.set(source.subarray(0, data.length));
+        },
         duration: length / sampleRate,
       };
     },

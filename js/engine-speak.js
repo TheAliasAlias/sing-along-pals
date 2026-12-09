@@ -60,3 +60,35 @@ export function playSpeak(ctx, destination, startSec, durSec, noteEvent, voice, 
   source.stop(startSec + holdSec + 0.02);
   return true;
 }
+
+/**
+ * Play a whole spoken line at natural pitch. If the utterance is longer than
+ * its slot we speed it up gently (up to 1.35x) so lines don't collide;
+ * otherwise it simply finishes early.
+ */
+export function playSpeech(ctx, destination, startSec, durSec, noteEvent, voice, sample) {
+  if (!sample || !sample.samples?.length) return false;
+  const buffer = bufferFor(ctx, sample);
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+
+  const natural = sample.samples.length / sample.sampleRate;
+  const slot = Math.max(0.5, durSec);
+  const rate = Math.max(1, Math.min(1.35, natural / slot));
+  source.playbackRate.value = rate;
+
+  const holdSec = natural / rate;
+  const gain = ctx.createGain();
+  const peak = Math.max(0.001, Math.min(1.1, noteEvent.velocity ?? 1)) * 0.95;
+  const fade = Math.min(0.03, holdSec * 0.2);
+  gain.gain.setValueAtTime(0.0001, startSec);
+  gain.gain.linearRampToValueAtTime(peak, startSec + 0.01);
+  gain.gain.setValueAtTime(peak, Math.max(startSec + 0.01, startSec + holdSec - fade));
+  gain.gain.linearRampToValueAtTime(0.0001, startSec + holdSec);
+
+  source.connect(gain);
+  gain.connect(destination);
+  source.start(startSec);
+  source.stop(startSec + holdSec + 0.02);
+  return true;
+}

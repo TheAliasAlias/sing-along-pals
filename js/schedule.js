@@ -8,8 +8,8 @@ import { playSing } from "./engine-sing.js";
 import { playBass, playChord, playHat, playKick, playSnare } from "./backing.js";
 import { getVoice } from "./voices.js";
 import { voiceForEvent } from "./tuning.js";
-import { playSpeak } from "./engine-speak.js";
-import { lookupSample, speakPitchFor } from "./espeak-engine.js";
+import { playSpeak, playSpeech } from "./engine-speak.js";
+import { lookupSample, lookupSpeechSample, speakPitchFor } from "./espeak-engine.js";
 
 export function scheduleEvent(ctx, event, atSec, durSec, { voiceDest, voiceDestFor, backingDest, speakBank }) {
   switch (event.type) {
@@ -47,6 +47,13 @@ export function scheduleEvent(ctx, event, atSec, durSec, { voiceDest, voiceDestF
     case "chord":
       playChord(ctx, backingDest, atSec, durSec, event.midis, event.velocity, event.waveform);
       break;
+    case "speak": {
+      const voice = voiceForEvent(event, getVoice);
+      const dest = voiceDestFor ? voiceDestFor(event) : voiceDest;
+      const sample = lookupSpeechSample(speakBank, event.voiceId, event.lineIndex);
+      playSpeech(ctx, dest, atSec, durSec, event, voice, sample);
+      break;
+    }
     default:
       break; // cues are visual only
   }

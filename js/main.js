@@ -11,7 +11,7 @@ import { Player } from "./player.js";
 import { VOICES, getVoice } from "./voices.js";
 import { BODY_COLORS, NoteParticles, drawStage } from "./character.js";
 import { TUNING_CONTROLS, VOICE_PRESETS, applyTuning, resolveTuning } from "./tuning.js";
-import { prepareSpeakBank } from "./espeak-engine.js";
+import { prepareSpeakBank, prepareSpeechBank } from "./espeak-engine.js";
 import {
   SHARE_URL_WARN_LENGTH,
   decodeShareTokenAsync,
@@ -76,6 +76,8 @@ const canvas = $("stage");
 const stageCtx = canvas.getContext("2d");
 const statusEl = $("status");
 const playButton = $("play-toggle");
+const modeSingBtn = $("mode-sing");
+const modeSpeakBtn = $("mode-speak");
 const modeSyllableBtn = $("mode-syllable");
 const modeLetterBtn = $("mode-letter");
 const styleSelect = $("style-select");
@@ -128,11 +130,13 @@ async function warmStudioBank(timeline, { onProgress = null, notice = true } = {
   const byId = voicesById(state);
   if (!needsStudio(byId)) return true;
   try {
-    const bank = await prepareSpeakBank({
-      vocalEvents: timeline.events.filter((e) => e.type === "vocal"),
-      voicesById: byId,
-      onProgress,
-    });
+    const bank = state.mode === "speak"
+      ? await prepareSpeechBank({ lines: state.lines, voicesById: byId, onProgress })
+      : await prepareSpeakBank({
+          vocalEvents: timeline.events.filter((e) => e.type === "vocal"),
+          voicesById: byId,
+          onProgress,
+        });
     for (const [key, value] of bank) liveSpeakBank.set(key, value);
     return true;
   } catch (err) {
@@ -557,8 +561,14 @@ addPerformerBtn.addEventListener("click", () => {
 
 // --- Controls --------------------------------------------------------------------
 function renderControls(state) {
-  modeSyllableBtn.setAttribute("aria-pressed", String(state.granularity === "syllable"));
-  modeLetterBtn.setAttribute("aria-pressed", String(state.granularity === "letter"));
+  const speaking = state.mode === "speak";
+  modeSingBtn?.setAttribute("aria-pressed", String(!speaking));
+  modeSpeakBtn?.setAttribute("aria-pressed", String(speaking));
+  // Granularity only means something when singing.
+  modeSyllableBtn.disabled = speaking;
+  modeLetterBtn.disabled = speaking;
+  modeSyllableBtn.setAttribute("aria-pressed", String(!speaking && state.granularity === "syllable"));
+  modeLetterBtn.setAttribute("aria-pressed", String(!speaking && state.granularity === "letter"));
   styleSelect.value = state.style;
   keySelect.value = state.key;
   scaleSelect.value = state.scale;
@@ -584,6 +594,14 @@ renderControls(store.getState());
 syncLineRows(store.getState());
 syncPerformerCards(store.getState());
 
+modeSingBtn?.addEventListener("click", () => {
+  store.setState({ mode: "sing" });
+  noteIfPlaying("Playing — switching to singing at the next loop.");
+});
+modeSpeakBtn?.addEventListener("click", () => {
+  store.setState({ mode: "speak" });
+  noteIfPlaying("Playing — switching to speech at the next loop.");
+});
 modeSyllableBtn.addEventListener("click", () => {
   store.setState({ granularity: "syllable" });
   noteIfPlaying("Playing — changes apply at the next loop.");
@@ -630,6 +648,7 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const particles = new NoteParticles();
 const activeByPerformer = new Map();
 const hopStartByPerformer = new Map();
+const talkingUntil = new Map(); // performerIndex -> ctx time the line ends
 let karaokeSpanEls = [];
 let highlightedUnitIndex = -1;
 let lastMouths = [];
@@ -671,7 +690,18 @@ function setHighlightedUnit(unitIndex) {
 function handleCues(cues) {
   for (const { event, time } of cues) {
     if (event.kind === "line-start") {
-      buildKaraoke(event.units ?? []);
+      // Speak mode has no per-syllable timing, so show the line as written.
+      if (store.getState().mode === "speak") {
+        karaokeEl.textContent = event.text ?? "";
+        karaokeSpanEls = [];
+        highlightedUnitIndex = -1;
+      } else {
+        buildKaraoke(event.units ?? []);
+      }
+    } else if (event.kind === "speak-start") {
+      const secPerBeat = 60 / (player?.timeline?.bpm ?? 100);
+      talkingUntil.set(event.performerIndex, time + (event.durBeats ?? 4) * secPerBeat);
+      setHighlightedUnit(-1);
     } else if (event.kind === "unit-start") {
       const secPerBeat = 60 / (player?.timeline?.bpm ?? 100);
       activeByPerformer.set(event.performerIndex, {
@@ -696,6 +726,7 @@ function handleCues(cues) {
 }
 
 function clearVisuals() {
+  talkingUntil.clear();
   activeByPerformer.clear();
   hopStartByPerformer.clear();
   highlightedUnitIndex = -1;
@@ -712,6 +743,21 @@ function opennessFor(active, nowSec) {
 }
 
 function visualForPerformer(index, nowSec) {
+  const talkEnd = talkingUntil.get(index);
+  if (talkEnd !== undefined && nowSec < talkEnd) {
+    // Speech mode: a chatter envelope standing in for real visemes.
+    const t = nowSec;
+    const openness = 0.22 + 0.5 * Math.abs(Math.sin(t * 9.3) * Math.sin(t * 3.1 + index));
+    return {
+      openness: Math.min(1, openness),
+      vowel: ["a", "e", "o", "i"][Math.floor(t * 6) % 4],
+      accent: null,
+      squint: false,
+      tilt: 0,
+      hopY: 0,
+      singing: true,
+    };
+  }
   const active = activeByPerformer.get(index);
   const hopStart = hopStartByPerformer.get(index);
   let hopY = 0;

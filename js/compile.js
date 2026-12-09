@@ -6,7 +6,7 @@
 // and offline export route identically.
 
 import { sanitizeState } from "./state.js";
-import { textToLineUnits } from "./lyrics.js";
+import { textToLineUnits, unitsForLine } from "./lyrics.js";
 import {
   KEY_ROOT_MIDI,
   degreeToMidi,
@@ -16,8 +16,59 @@ import {
 } from "./melody.js";
 import { generateBacking, getChord } from "./backing.js";
 
+/**
+ * Speak mode: each line is one eSpeak utterance with natural prosody, played
+ * over the same backing. No melody, so no pitch shifting.
+ */
+function compileSpeak(state) {
+  const events = [];
+  let phraseStartBeat = 0;
+  state.lines.forEach((line, lineIndex) => {
+    const units = unitsForLine(line.text, "syllable", lineIndex);
+    const performerIndex = line.performer === "all" ? 0 : line.performer;
+    const performer = state.performers[performerIndex] ?? state.performers[0];
+    const bars = Math.max(2, Math.ceil((units.length * 1.1) / 4));
+    const phraseBeats = bars * 4;
+
+    events.push({
+      type: "cue",
+      kind: "line-start",
+      beat: phraseStartBeat,
+      lineIndex,
+      text: line.text,
+      units,
+    });
+    events.push({
+      type: "speak",
+      beat: phraseStartBeat,
+      durBeats: phraseBeats,
+      text: line.text,
+      lineIndex,
+      performerIndex,
+      voiceId: performer.voiceId,
+      tuning: performer.tuning,
+      units,
+    });
+    events.push({
+      type: "cue",
+      kind: "speak-start",
+      beat: phraseStartBeat,
+      lineIndex,
+      performerIndex,
+      durBeats: phraseBeats,
+    });
+    phraseStartBeat += phraseBeats;
+  });
+
+  const totalBeats = Math.max(8, phraseStartBeat);
+  events.push(...generateBacking(state, totalBeats));
+  events.sort((a, b) => a.beat - b.beat);
+  return { bpm: state.tempo, countInBeats: 0, totalBeats, events };
+}
+
 export function compileSong(inputState) {
   const { state } = sanitizeState(inputState);
+  if (state.mode === "speak") return compileSpeak(state);
   const rootMidi = KEY_ROOT_MIDI[state.key] ?? 60;
 
   const linesText = state.lines.map((l) => l.text).join("\n");

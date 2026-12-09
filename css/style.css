@@ -212,6 +212,11 @@ body {
   color: var(--accent-ink);
 }
 
+.segmented button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .secondary-button {
   min-height: 48px;
   width: 100%;

@@ -144,3 +144,40 @@ describe("compileSong (Phase 1)", () => {
     assert.deepEqual(byLine, [DEFAULT_VOICE_ID, "mumbly"]);
   });
 });
+
+describe("speak mode", () => {
+  const speakState = () => ({ ...defaultState(), mode: "speak" });
+
+  it("emits one speech event per line and no sung notes", () => {
+    const timeline = compileSong(speakState());
+    const speak = timeline.events.filter((e) => e.type === "speak");
+    assert.equal(speak.length, 3);
+    assert.equal(vocals(timeline).length, 0);
+    assert.ok(speak.every((e) => e.text.length > 0 && e.durBeats >= 8));
+    assert.ok(speak.every((e) => e.voiceId));
+  });
+
+  it("keeps backing and line cues so karaoke and music still work", () => {
+    const timeline = compileSong(speakState());
+    const types = new Set(timeline.events.map((e) => e.type));
+    for (const t of ["speak", "cue", "kick", "bass", "chord"]) assert.ok(types.has(t), t);
+    const starts = timeline.events.filter((e) => e.type === "cue" && e.kind === "line-start");
+    assert.equal(starts.length, 3);
+    assert.ok(starts.every((c) => Array.isArray(c.units) && c.units.length > 0));
+  });
+
+  it("lays lines end to end without overlapping", () => {
+    const timeline = compileSong(speakState());
+    const speak = timeline.events.filter((e) => e.type === "speak").sort((a, b) => a.beat - b.beat);
+    for (let i = 0; i < speak.length - 1; i++) {
+      assert.ok(speak[i].beat + speak[i].durBeats <= speak[i + 1].beat + 1e-9);
+    }
+    assert.ok(timeline.totalBeats <= speak.at(-1).beat + speak.at(-1).durBeats + 4);
+  });
+
+  it("sing mode is unaffected", () => {
+    const timeline = compileSong({ ...defaultState(), mode: "sing" });
+    assert.equal(timeline.events.filter((e) => e.type === "speak").length, 0);
+    assert.ok(vocals(timeline).length > 0);
+  });
+});

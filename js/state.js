@@ -19,6 +19,7 @@ export const KEYS = ["C", "D", "F", "G", "A"];
 export const SCALES = ["majorPent", "minorPent", "major"];
 export const STYLES = ["sunny", "lofi", "march"];
 export const GRANULARITIES = ["syllable", "letter"];
+export const MODES = ["sing", "speak"];
 export const SPECIES = ["cat", "bear", "bunny", "bird"];
 export const ACCESSORIES = ["none", "bow", "hat", "glasses"];
 
@@ -36,6 +37,7 @@ export function defaultState() {
   return {
     lines: EXAMPLE_LINES.map((text) => ({ text, performer: 0 })),
     performers: [{ voiceId: DEFAULT_VOICE_ID, character: defaultCharacter() }],
+    mode: "sing",
     granularity: "syllable",
     seed: 12345,
     style: "sunny",
@@ -136,6 +138,7 @@ export function sanitizeState(input) {
     state: {
       lines,
       performers,
+      mode: oneOf(raw.mode, MODES, defaults.mode),
       granularity: oneOf(raw.granularity, GRANULARITIES, defaults.granularity),
       seed,
       style: oneOf(raw.style, STYLES, defaults.style),
