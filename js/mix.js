@@ -13,6 +13,7 @@
 
 import { getVoice } from "./voices.js";
 import { createVoiceBus } from "./voice-fx.js";
+import { applyTuning } from "./tuning.js";
 
 export function createMixer(ctx) {
   const master = ctx.createGain();
@@ -48,8 +49,9 @@ export function createMixer(ctx) {
       if (stopped) return voiceGroup; // defensive: silent after stop
       const key = event.performerIndex ?? 0;
       const voiceId = event.voiceId ?? "pip";
+      const signature = `${voiceId}:${JSON.stringify(event.tuning ?? null)}`;
       let entry = buses.get(key);
-      if (!entry || entry.voiceId !== voiceId) {
+      if (!entry || entry.signature !== signature) {
         if (entry) {
           entry.bus.stop();
           try {
@@ -58,9 +60,10 @@ export function createMixer(ctx) {
             // already disconnected
           }
         }
-        const bus = createVoiceBus(ctx, getVoice(voiceId));
+        const voice = applyTuning(getVoice(voiceId), event.tuning);
+        const bus = createVoiceBus(ctx, voice);
         bus.output.connect(voiceGroup);
-        entry = { voiceId, bus };
+        entry = { signature, bus };
         buses.set(key, entry);
       }
       return entry.bus.input;

@@ -82,3 +82,26 @@ describe("createState", () => {
     assert.equal(seen.tempo, 80);
   });
 });
+
+describe("performer tuning", () => {
+  it("keeps valid tuning and clamps out-of-range values", () => {
+    const { state } = sanitizeState({
+      performers: [
+        {
+          voiceId: "pip",
+          character: { species: "cat" },
+          tuning: { pitch: 5, chorus: 999, bogus: 1 },
+        },
+      ],
+    });
+    const tuning = state.performers[0].tuning;
+    assert.equal(tuning.pitch, 5);
+    assert.equal(tuning.chorus, 100);
+    assert.equal(tuning.bogus, undefined);
+  });
+
+  it("drops empty tuning entirely", () => {
+    const { state } = sanitizeState({ performers: [{ voiceId: "pip", tuning: {} }] });
+    assert.equal(state.performers[0].tuning, undefined);
+  });
+});

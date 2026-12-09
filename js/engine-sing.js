@@ -25,7 +25,7 @@ import { applyFormantScale, onsetPlan, vowelFormants } from "./phonemes.js";
 import { noiseBurst, getNoiseBuffer } from "./noise.js";
 
 const SOURCE_GAIN = 0.42;
-const FORMANT_GAINS_DB = [13, 9.5, 6, 3];
+const FORMANT_GAINS_DB = [13, 10.5, 7.5, 4];
 const LEVEL = 0.8;
 
 const DEFAULTS = {
@@ -149,6 +149,12 @@ export function playSing(ctx, destination, startSec, durSec, noteEvent, voice) {
   const prevFreq = noteEvent.prevMidi != null
     ? midiToFreq(noteEvent.prevMidi + (cfg.transpose ?? 0))
     : null;
+
+  // Roughness: a small random pitch offset per note (also ages the voice).
+  const jitterCents = (cfg.jitterCents ?? 0) > 0
+    ? (Math.random() * 2 - 1) * cfg.jitterCents
+    : 0;
+  osc.detune.setValueAtTime(jitterCents, startSec);
 
   const glideSec = Math.max(0.008, cfg.glide ?? 0.045);
   if (prevFreq && Math.abs(prevFreq / baseFreq - 1) < 2) {

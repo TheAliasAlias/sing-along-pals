@@ -73,6 +73,7 @@ export function compileSong(inputState) {
       const prevVowel = unitIndex > 0 ? (notes[unitIndex - 1].unit.vowel ?? null) : null;
       for (const singerIndex of singerIndexes) {
         const singer = state.performers[singerIndex] ?? performer;
+        const tuning = singer.tuning;
         const midi = midiFor(singerIndex, unitIndex);
         const prevMidi = midiFor(singerIndex, unitIndex - 1);
         const nextMidi = midiFor(singerIndex, unitIndex + 1);
@@ -90,6 +91,7 @@ export function compileSong(inputState) {
           prevVowel,
           prevMidi,
           nextMidi,
+          tuning,
         });
         events.push({
           type: "cue",

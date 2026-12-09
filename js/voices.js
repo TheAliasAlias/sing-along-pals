@@ -31,7 +31,7 @@ export const VOICES = [
     glide: 0.05,
     consonantNoise: 0.3,
     defaultCharacter: { species: "cat", colorIndex: 2 },
-    fx: { nasal: 32, muffleHz: 3500, chorus: 22, echo: 12, drive: 1.5 },
+    fx: { nasal: 26, crush: 22, chorus: 8, echo: 5, drive: 1.4 },
   },
   {
     id: "momo",
@@ -50,7 +50,7 @@ export const VOICES = [
     glide: 0.06,
     consonantNoise: 0.28,
     defaultCharacter: { species: "bunny", colorIndex: 3 },
-    fx: { nasal: 26, muffleHz: 3900, chorus: 28, echo: 14, drive: 1.45 },
+    fx: { nasal: 22, crush: 18, chorus: 10, echo: 6, drive: 1.35 },
   },
   {
     id: "baritone",
@@ -69,7 +69,7 @@ export const VOICES = [
     glide: 0.07,
     consonantNoise: 0.26,
     defaultCharacter: { species: "bear", colorIndex: 6 },
-    fx: { nasal: 18, muffleHz: 3300, chorus: 16, echo: 10, drive: 1.4 },
+    fx: { nasal: 18, crush: 38, chorus: 6, echo: 4, drive: 1.3 },
   },
   {
     id: "bloop",
@@ -87,7 +87,7 @@ export const VOICES = [
     consonantNoise: 0.8,
     glide: 0.03,
     defaultCharacter: { species: "cat", colorIndex: 0 },
-    fx: { nasal: 22, muffleHz: 5200, chorus: 8, echo: 5, drive: 1.3 },
+    fx: { nasal: 18, crush: 12, chorus: 4, echo: 3, drive: 1.25 },
   },
   {
     id: "mumbly",
@@ -105,7 +105,7 @@ export const VOICES = [
     consonantNoise: 0.55,
     glide: 0.03,
     defaultCharacter: { species: "bear", colorIndex: 5 },
-    fx: { nasal: 24, muffleHz: 4600, chorus: 6, echo: 4, drive: 1.3 },
+    fx: { nasal: 20, crush: 22, chorus: 3, echo: 3, drive: 1.25 },
   },
   {
     id: "beepo",
@@ -123,7 +123,7 @@ export const VOICES = [
     consonantNoise: 0,
     glide: 0,
     defaultCharacter: { species: "bird", colorIndex: 4 },
-    fx: { nasal: 28, muffleHz: 6500, chorus: 0, echo: 6, drive: 1.9 },
+    fx: { nasal: 26, crush: 0, chorus: 0, echo: 4, drive: 1.8 },
   },
   {
     id: "squeaks",
@@ -141,7 +141,7 @@ export const VOICES = [
     consonantNoise: 0.6,
     glide: 0.02,
     defaultCharacter: { species: "cat", colorIndex: 1 },
-    fx: { nasal: 20, muffleHz: 6000, chorus: 6, echo: 4, drive: 1.35 },
+    fx: { nasal: 16, crush: 6, chorus: 4, echo: 2, drive: 1.3 },
   },
 ];
 

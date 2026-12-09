@@ -1,51 +1,61 @@
 // "Mii-ify" voice bus — the character DSP that sits after the voice engine.
 //
-// Informed by the measured targets in the reference TTS project: real
-// Tomodachi Life output is Nuance Vocalizer + a Nintendo layer that adds
-// echo, a 3-voice chorus, pitch modulation and smoothing, band-limited to
-// 16 kHz. Measured against real clips, its spectral centroid is ~417 Hz and
-// energy above 4 kHz is ~0.0007 — i.e. a dark, nasal, toy-like voice. Our
-// formant synth was much brighter; this chain moves it toward that target.
+// Informed by measured analysis of the reference TTS project's real-clip
+// targets. Two lessons from the last revision: (1) a hard 3.5 kHz muffle
+// destroys sibilants, which are most of what makes speech intelligible, and
+// (2) heavy chorus/echo smears consonants. So the defaults keep the high
+// band alive and keep modulation light; the loud sliders are opt-in.
 //
-// Chain (all Web Audio, per performer):
-//   highpass 170 Hz      — remove rumble
-//   peaking 900 Hz       — the nasal "toy" resonance
-//   lowpass ~4.2 kHz     — toy-radio muffle / band limit
-//   3-voice chorus       — two modulated delay taps (the game's chorus)
-//   echo                 — short slap-back
-//   tanh soft clip       — saturating, warm
+// Chain (per performer):
+//   highpass 150 Hz   — rumble cut
+//   peaking 900 Hz    — nasal "toy" resonance
+//   ring mod (70 Hz)  — optional robot texture
+//   3-voice chorus    — two modulated delay taps (light by default)
+//   echo              — short slap-back (light by default)
+//   high shelf 2.6k   — brightness
+//   lowpass           — toy-radio muffle, driven by `crush`
+//   tanh soft clip    — saturating, warm
 //
-// This is an independent implementation of a described technique; no code
-// from the GPL project is copied.
+// Independent implementation of a described technique; no code copied.
 
 export const FX_DEFAULTS = {
-  highpassHz: 170,
-  nasal: 30, // 0-100 -> up to +12 dB at 900 Hz
-  muffleHz: 4200,
-  chorus: 18, // 0-100
-  echo: 10, // 0-100
-  drive: 1.5,
+  highpassHz: 150,
+  nasal: 24, // 0-100 -> up to +12 dB at 900 Hz
+  crush: 25, // 0-100 -> lowpass from 7.8 kHz down to 3.2 kHz
+  chorus: 8, // 0-100
+  echo: 5, // 0-100
+  robot: 0, // 0-100 ring modulation
+  brightness: 0, // -50..50 -> -5..+5 dB shelf at 2.6 kHz
+  drive: 1.4,
   level: 1,
 };
 
-function tanhCurve(amount = 1.5, samples = 2048) {
+const MUFFLE_OPEN = 7800;
+const MUFFLE_CLOSED = 3200;
+
+export function muffleHzForCrush(crush) {
+  const c = Math.max(0, Math.min(100, crush)) / 100;
+  return MUFFLE_OPEN + (MUFFLE_CLOSED - MUFFLE_OPEN) * c;
+}
+
+function tanhCurve(amount = 1.4, samples = 2048) {
   const curve = new Float32Array(samples);
+  const norm = Math.tanh(amount) || 1;
   for (let i = 0; i < samples; i++) {
     const x = (i / (samples - 1)) * 2 - 1;
-    curve[i] = Math.tanh(x * amount) / Math.tanh(amount);
+    curve[i] = Math.tanh(x * amount) / norm;
   }
   return curve;
 }
 
 /**
  * Build a per-performer voice bus. Returns { input, output, stop() }.
- * `input` takes the raw engine output; `output` feeds the mixer.
  */
 export function createVoiceBus(ctx, voice) {
   const fx = { ...FX_DEFAULTS, ...(voice?.fx ?? {}) };
   const input = ctx.createGain();
   const output = ctx.createGain();
-  output.gain.value = fx.level ?? 1;
+  output.gain.value = Math.max(0, Math.min(1.5, fx.level ?? 1));
 
   const highpass = ctx.createBiquadFilter();
   highpass.type = "highpass";
@@ -57,18 +67,26 @@ export function createVoiceBus(ctx, voice) {
   nasal.Q.value = 1.2;
   nasal.gain.value = (Math.max(0, Math.min(100, fx.nasal)) / 100) * 12;
 
-  const muffle = ctx.createBiquadFilter();
-  muffle.type = "lowpass";
-  muffle.frequency.value = fx.muffleHz;
-  muffle.Q.value = 0.7;
+  // Ring modulation (robot). Signals passes through a gain that is modulated
+  // between (1-r) and 1, so r=1 gives full tremolo-to-zero.
+  const ring = ctx.createGain();
+  const robot = Math.max(0, Math.min(100, fx.robot)) / 100;
+  ring.gain.value = 1 - robot;
+  const modulators = [];
+  if (robot > 0) {
+    const lfo = ctx.createOscillator();
+    lfo.type = "sine";
+    lfo.frequency.value = 70;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = robot;
+    lfo.connect(lfoGain);
+    lfoGain.connect(ring.gain);
+    modulators.push(lfo);
+  }
 
   const sum = ctx.createGain();
-  const lfos = [];
-
   const chorusAmount = Math.max(0, Math.min(100, fx.chorus)) / 100;
   if (chorusAmount > 0) {
-    // Two detuned, slowly modulated taps against the dry signal give the
-    // "3-voice chorus" the game's post-processor applies.
     const taps = [
       { base: 0.019, rate: 0.8, depth: 0.004, gain: 0.55 },
       { base: 0.027, rate: 1.27, depth: 0.003, gain: 0.4 },
@@ -85,22 +103,21 @@ export function createVoiceBus(ctx, voice) {
       lfoGain.connect(delay.delayTime);
       const tapGain = ctx.createGain();
       tapGain.gain.value = chorusAmount * tap.gain;
-      muffle.connect(delay);
+      ring.connect(delay);
       delay.connect(tapGain);
       tapGain.connect(sum);
-      lfos.push(lfo);
+      modulators.push(lfo);
     }
   }
-  // Dry path (slightly reduced as chorus increases).
   const dry = ctx.createGain();
-  dry.gain.value = 1 - chorusAmount * 0.25;
-  muffle.connect(dry);
+  dry.gain.value = 1 - chorusAmount * 0.2;
+  ring.connect(dry);
   dry.connect(sum);
 
-  // Short slap-back echo.
-  const echoAmount = Math.max(0, Math.min(100, fx.echo)) / 100;
+  // Echo.
   const echoSum = ctx.createGain();
   sum.connect(echoSum);
+  const echoAmount = Math.max(0, Math.min(100, fx.echo)) / 100;
   if (echoAmount > 0) {
     const delay = ctx.createDelay(0.5);
     delay.delayTime.value = 0.055;
@@ -115,24 +132,37 @@ export function createVoiceBus(ctx, voice) {
     wet.connect(echoSum);
   }
 
-  // Saturating soft clip.
+  // Brightness shelf.
+  const shelf = ctx.createBiquadFilter();
+  shelf.type = "highshelf";
+  shelf.frequency.value = 2600;
+  shelf.gain.value = Math.max(-60, Math.min(60, fx.brightness ?? 0)) / 10;
+
+  // Toy-radio muffle. Kept high enough that /s/ and /ʃ/ survive.
+  const muffle = ctx.createBiquadFilter();
+  muffle.type = "lowpass";
+  muffle.frequency.value = muffleHzForCrush(fx.crush);
+  muffle.Q.value = 0.6;
+
   const shaper = ctx.createWaveShaper();
   shaper.curve = tanhCurve(fx.drive);
   shaper.oversample = "2x";
 
   input.connect(highpass);
   highpass.connect(nasal);
-  nasal.connect(muffle);
-  echoSum.connect(shaper);
+  nasal.connect(ring);
+  echoSum.connect(shelf);
+  shelf.connect(muffle);
+  muffle.connect(shaper);
   shaper.connect(output);
 
   return {
     input,
     output,
     stop() {
-      for (const lfo of lfos) {
+      for (const node of modulators) {
         try {
-          lfo.stop();
+          node.stop();
         } catch {
           // already stopped
         }

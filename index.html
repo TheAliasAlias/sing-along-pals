@@ -21,6 +21,7 @@
         <p class="tagline">Type some words, press Play, and listen to them sing.</p>
       </header>
 
+      <div class="col col-main">
       <section class="stage-wrap" aria-label="Stage">
         <canvas id="stage" role="img" aria-label="A character waiting to sing"></canvas>
       </section>
@@ -38,7 +39,9 @@
           as-is. <span id="lyrics-count"></span>
         </p>
       </section>
+      </div>
 
+      <div class="col col-side">
       <section class="performers-section" aria-label="Performers">
         <div class="section-head">
           <h2 class="section-title">Performers</h2>
@@ -129,6 +132,7 @@
           <button id="export-cancel" type="button" class="action-button" hidden>Cancel</button>
         </div>
       </section>
+      </div>
 
       <p id="status" class="status" role="status" aria-live="polite">
         Tap Play to start the sound.

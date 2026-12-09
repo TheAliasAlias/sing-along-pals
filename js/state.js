@@ -4,6 +4,7 @@
 // sanitizeState() before use — imported text is untrusted (§2, §11).
 
 import { DEFAULT_VOICE_ID, isKnownVoice } from "./voices.js";
+import { sanitizeTuning } from "./tuning.js";
 
 export const LIMITS = {
   maxLines: 8,
@@ -82,7 +83,11 @@ function sanitizePerformers(raw, notices) {
       }
       voiceId = DEFAULT_VOICE_ID;
     }
-    return { voiceId, character: sanitizeCharacter(performer.character, notices) };
+    return {
+      voiceId,
+      character: sanitizeCharacter(performer.character, notices),
+      tuning: sanitizeTuning(performer.tuning),
+    };
   });
   if (performers.length === 0) {
     performers.push({ voiceId: DEFAULT_VOICE_ID, character: defaultCharacter() });

@@ -64,7 +64,7 @@ export function onsetPlan(onset) {
     return plan("stop", {
       voiced: ch === "b",
       locus: LABIAL_LOCUS,
-      noise: { type: "bandpass", freq: 900, q: 1.2, gain: 0.22, durSec: 0.018 },
+      noise: { type: "bandpass", freq: 900, q: 1.2, gain: 0.3, durSec: 0.02 },
       closureSec: 0.025,
     });
   }
@@ -72,7 +72,7 @@ export function onsetPlan(onset) {
     return plan("stop", {
       voiced: ch === "d",
       locus: ALVEOLAR_LOCUS,
-      noise: { type: "bandpass", freq: 3800, q: 1.4, gain: 0.24, durSec: 0.016 },
+      noise: { type: "bandpass", freq: 3800, q: 1.4, gain: 0.34, durSec: 0.018 },
       closureSec: 0.025,
     });
   }
@@ -80,7 +80,7 @@ export function onsetPlan(onset) {
     return plan("stop", {
       voiced: ch === "g",
       locus: VELAR_LOCUS,
-      noise: { type: "bandpass", freq: 2200, q: 1.6, gain: 0.22, durSec: 0.02 },
+      noise: { type: "bandpass", freq: 2200, q: 1.6, gain: 0.32, durSec: 0.022 },
       closureSec: 0.028,
     });
   }
@@ -89,27 +89,27 @@ export function onsetPlan(onset) {
     return plan("fricative", {
       voiced: ch === "z",
       locus: ALVEOLAR_LOCUS,
-      noise: { type: "highpass", freq: 6000, q: 0.8, gain: 0.2, durSec: s.startsWith("sh") ? 0.05 : 0.06 },
+      noise: { type: "highpass", freq: 6200, q: 0.8, gain: 0.32, durSec: s.startsWith("sh") ? 0.06 : 0.075 },
     });
   }
   if (s.startsWith("sh") || s.startsWith("zh") || s.startsWith("ch") || s.startsWith("j")) {
     return plan("fricative", {
       voiced: ch === "j",
       locus: [F(340, 80), F(1900, 110), F(2400, 190), F(3300, 250)],
-      noise: { type: "bandpass", freq: 2800, q: 1.5, gain: 0.18, durSec: 0.055 },
+      noise: { type: "bandpass", freq: 2800, q: 1.5, gain: 0.27, durSec: 0.065 },
     });
   }
   if (ch === "f" || ch === "v") {
     return plan("fricative", {
       voiced: ch === "v",
       locus: LABIAL_LOCUS,
-      noise: { type: "bandpass", freq: 1500, q: 1.0, gain: 0.1, durSec: 0.05 },
+      noise: { type: "bandpass", freq: 1500, q: 1.0, gain: 0.16, durSec: 0.06 },
     });
   }
   if (ch === "h") {
     return plan("fricative", {
       locus: NEUTRAL_LOCUS,
-      noise: { type: "bandpass", freq: 900, q: 0.7, gain: 0.12, durSec: 0.045 },
+      noise: { type: "bandpass", freq: 900, q: 0.7, gain: 0.16, durSec: 0.05 },
     });
   }
   if (ch === "x") {

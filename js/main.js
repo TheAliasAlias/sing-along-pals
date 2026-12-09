@@ -10,6 +10,7 @@ import { createState, toPersistable } from "./state.js";
 import { Player } from "./player.js";
 import { VOICES } from "./voices.js";
 import { BODY_COLORS, NoteParticles, drawStage } from "./character.js";
+import { TUNING_CONTROLS, VOICE_PRESETS, resolveTuning } from "./tuning.js";
 import {
   SHARE_URL_WARN_LENGTH,
   decodeShareTokenAsync,
@@ -336,7 +337,89 @@ function buildPerformerCards(state) {
       return btn;
     });
 
-    card.append(head, fields, swatches);
+    // Voice tuning: the reference app's character controls, per performer.
+    const tuningPanel = document.createElement("details");
+    tuningPanel.className = "tuning";
+    const summary = document.createElement("summary");
+    summary.textContent = "Voice tuning";
+    tuningPanel.appendChild(summary);
+
+    const presetRow = document.createElement("div");
+    presetRow.className = "tuning-preset";
+    const presetLabel = document.createElement("label");
+    presetLabel.textContent = "Preset";
+    const presetSelect = document.createElement("select");
+    presetSelect.id = `tune-preset-${i}`;
+    presetLabel.setAttribute("for", presetSelect.id);
+    const blankOption = document.createElement("option");
+    blankOption.value = "";
+    blankOption.textContent = "Custom";
+    presetSelect.appendChild(blankOption);
+    for (const preset of VOICE_PRESETS) {
+      const option = document.createElement("option");
+      option.value = preset.id;
+      option.textContent = preset.name;
+      presetSelect.appendChild(option);
+    }
+    presetSelect.addEventListener("change", () => {
+      const preset = VOICE_PRESETS.find((pr) => pr.id === presetSelect.value);
+      if (!preset) return;
+      patchPerformer(i, (p) => {
+        p.tuning = { ...preset.tuning };
+      });
+      noteIfPlaying("Playing — voice changes apply at the next loop.");
+    });
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.className = "small-button";
+    resetBtn.textContent = "Reset";
+    resetBtn.setAttribute("aria-label", `Reset voice tuning for performer ${i + 1}`);
+    resetBtn.addEventListener("click", () => {
+      patchPerformer(i, (p) => {
+        delete p.tuning;
+      });
+      presetSelect.value = "";
+      noteIfPlaying("Playing — voice changes apply at the next loop.");
+    });
+    presetRow.append(presetLabel, presetSelect, resetBtn);
+    tuningPanel.appendChild(presetRow);
+
+    const tuningGrid = document.createElement("div");
+    tuningGrid.className = "tuning-grid";
+    const tuningSliders = new Map();
+    for (const control of TUNING_CONTROLS) {
+      const row = document.createElement("div");
+      row.className = "tuning-row";
+      const label = document.createElement("label");
+      label.textContent = control.label;
+      const inputId = `tune-${i}-${control.key}`;
+      label.setAttribute("for", inputId);
+      const input = document.createElement("input");
+      input.type = "range";
+      input.id = inputId;
+      input.min = String(control.min);
+      input.max = String(control.max);
+      input.step = String(control.step ?? 1);
+      const output = document.createElement("output");
+      output.setAttribute("for", inputId);
+      input.addEventListener("input", () => {
+        const value = Number(input.value);
+        output.textContent = `${value}${control.unit ?? ""}`;
+        patchPerformer(i, (p) => {
+          p.tuning = { ...(p.tuning ?? {}), [control.key]: value };
+        });
+      });
+      input.addEventListener("change", () => {
+        presetSelect.value = "";
+        noteIfPlaying("Playing — voice changes apply at the next loop.");
+      });
+      row.append(label, input, output);
+      tuningGrid.appendChild(row);
+      tuningSliders.set(control.key, { input, output, control });
+    }
+    tuningPanel.appendChild(tuningGrid);
+
+    card.append(head, fields, swatches, tuningPanel);
     performerCardsEl.appendChild(card);
     return {
       nameInput,
@@ -345,6 +428,8 @@ function buildPerformerCards(state) {
       speciesSelect: speciesField.select,
       accessorySelect: accessoryField.select,
       swatchBtns,
+      presetSelect,
+      tuningSliders,
     };
   });
 }
@@ -376,6 +461,21 @@ function syncPerformerCards(state) {
     ref.swatchBtns.forEach((btn, colorIndex) => {
       btn.setAttribute("aria-pressed", String(colorIndex === performer.character.colorIndex));
     });
+
+    const voice = VOICES.find((v) => v.id === performer.voiceId) ?? VOICES[0];
+    const resolved = resolveTuning(voice, performer.tuning);
+    for (const [key, { input, output, control }] of ref.tuningSliders) {
+      const value = resolved[key];
+      if (input !== document.activeElement && Number(input.value) !== value) {
+        input.value = String(value);
+      }
+      output.textContent = `${Math.round(Number(input.value))}${control.unit ?? ""}`;
+    }
+    if (ref.presetSelect === document.activeElement) {
+      // leave the preset label alone while the user is choosing
+    } else if (!performer.tuning) {
+      ref.presetSelect.value = "";
+    }
   });
   addPerformerBtn.disabled = state.performers.length >= 4;
 }

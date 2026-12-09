@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createMixer } from "../js/mix.js";
-import { createVoiceBus, FX_DEFAULTS } from "../js/voice-fx.js";
+import { createVoiceBus, FX_DEFAULTS, muffleHzForCrush } from "../js/voice-fx.js";
 import { getVoice, VOICES } from "../js/voices.js";
 import { makeFakeCtx } from "./fake-ctx.mjs";
 
@@ -23,8 +23,9 @@ describe("voice FX bus (Mii-ify chain)", () => {
     assert.ok(Math.abs(nasal.gain.value - (fx.nasal / 100) * 12) < 1e-9);
 
     const muffle = filters.find((f) => f.type === "lowpass");
-    assert.equal(muffle.frequency.value, fx.muffleHz);
-    assert.ok(muffle.frequency.value <= 4500, "band-limited toward the real 4 kHz rolloff");
+    // Muffle is driven by `crush`; keep it high enough for sibilants.
+    assert.ok(Math.abs(muffle.frequency.value - muffleHzForCrush(fx.crush)) < 1e-6);
+    assert.ok(muffle.frequency.value >= 3200 && muffle.frequency.value <= 7800);
 
     assert.ok(bus.input && bus.output);
   });
@@ -123,7 +124,8 @@ describe("mixer", () => {
   it("every shipped voice declares character FX", () => {
     for (const voice of VOICES) {
       assert.ok(voice.fx, `${voice.id} has fx`);
-      assert.ok(voice.fx.muffleHz > 2000 && voice.fx.muffleHz < 8000, `${voice.id} muffle`);
+      assert.ok(voice.fx.crush >= 0 && voice.fx.crush <= 100, `${voice.id} crush`);
+      assert.ok(voice.fx.chorus <= 20, `${voice.id} keeps chorus light for intelligibility`);
       assert.ok(voice.fx.nasal >= 0 && voice.fx.nasal <= 100, `${voice.id} nasal`);
     }
   });
