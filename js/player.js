@@ -33,6 +33,7 @@ export class Player {
     this.eventIndex = 0;
     this.generation = 0;
     this.cueQueue = [];
+    this.speakBank = null;
     this.loop = true;
     this.onEnded = null;
     this.volumes = { voiceVol: 0.9, backingVol: 0.6, backingOn: true };
@@ -59,6 +60,7 @@ export class Player {
     scheduleTimelineEvent(this.ctx, event, atSec, durSec, {
       voiceDestFor: (e) => this.mixer.voiceInputFor(e),
       backingDest: this.mixer.backingGroup,
+      speakBank: this.speakBank,
     });
   }
 
@@ -119,7 +121,7 @@ export class Player {
     return due;
   }
 
-  async play(timeline, { voiceVol = 0.9, backingVol = 0.6, backingOn = true, getNextTimeline = null, loop = true, onEnded = null } = {}) {
+  async play(timeline, { voiceVol = 0.9, backingVol = 0.6, backingOn = true, getNextTimeline = null, loop = true, onEnded = null, speakBank = null } = {}) {
     if (this.ctx.state === "suspended") await this.ctx.resume();
     this.stop();
     this.generation += 1;
@@ -132,6 +134,7 @@ export class Player {
     this.applyVolumes();
 
     this.timeline = timeline;
+    this.speakBank = speakBank;
     this.getNextTimeline = getNextTimeline;
     this.loop = loop;
     this.onEnded = onEnded;
@@ -158,6 +161,7 @@ export class Player {
     this.voiceSession = null;
     this.backingSession = null;
     this.timeline = null;
+    this.speakBank = null;
     this.getNextTimeline = null;
     this.onEnded = null;
     this.eventIndex = 0;

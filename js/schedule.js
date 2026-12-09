@@ -8,12 +8,21 @@ import { playSing } from "./engine-sing.js";
 import { playBass, playChord, playHat, playKick, playSnare } from "./backing.js";
 import { getVoice } from "./voices.js";
 import { voiceForEvent } from "./tuning.js";
+import { playSpeak } from "./engine-speak.js";
+import { lookupSample } from "./espeak-engine.js";
 
-export function scheduleEvent(ctx, event, atSec, durSec, { voiceDest, voiceDestFor, backingDest }) {
+export function scheduleEvent(ctx, event, atSec, durSec, { voiceDest, voiceDestFor, backingDest, speakBank }) {
   switch (event.type) {
     case "vocal": {
       const voice = voiceForEvent(event, getVoice);
       const dest = voiceDestFor ? voiceDestFor(event) : voiceDest;
+      if (voice.engine === "speak") {
+        const sample = lookupSample(speakBank, event.voiceId, event.unit?.text);
+        if (playSpeak(ctx, dest, atSec, durSec, event, voice, sample)) break;
+        // Bank not ready (or synthesis failed): fall back to the formant voice.
+        playSing(ctx, dest, atSec, durSec, event, voice);
+        break;
+      }
       if (voice.engine === "sing") playSing(ctx, dest, atSec, durSec, event, voice);
       else playBlip(ctx, dest, atSec, durSec, event, voice);
       break;

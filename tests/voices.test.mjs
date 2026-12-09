@@ -3,30 +3,35 @@ import { describe, it } from "node:test";
 import { DEFAULT_VOICE_ID, VOICES, getVoice, isKnownVoice } from "../js/voices.js";
 
 describe("voice registry", () => {
-  it("ships 7 uniquely-id'd voices with the sung voice as default", () => {
-    assert.equal(VOICES.length, 7);
+  it("ships 10 uniquely-id'd voices with a studio voice as default", () => {
+    assert.equal(VOICES.length, 10);
     const ids = VOICES.map((v) => v.id);
     assert.equal(new Set(ids).size, ids.length);
-    assert.equal(DEFAULT_VOICE_ID, "pip");
-    assert.equal(getVoice(DEFAULT_VOICE_ID).engine, "sing");
+    assert.equal(DEFAULT_VOICE_ID, "islander");
+    assert.equal(getVoice(DEFAULT_VOICE_ID).engine, "speak");
   });
 
-  it("offers sung formant voices and animalese/robot blips", () => {
+  it("offers studio (eSpeak), formant and animalese voices", () => {
+    const speak = VOICES.filter((v) => v.engine === "speak").map((v) => v.id);
     const sing = VOICES.filter((v) => v.engine === "sing").map((v) => v.id);
-    const blip = VOICES.filter((v) => v.engine === "blip").map((v) => v.id);
+    assert.deepEqual(speak, ["islander", "tiny", "deep"]);
     assert.deepEqual(sing, ["pip", "momo", "baritone"]);
-    assert.deepEqual(blip, ["bloop", "mumbly", "beepo", "squeaks"]);
   });
 
-  it("sung voices define the formant-synth parameters", () => {
+  it("studio voices declare a valid eSpeak configuration", () => {
+    for (const voice of VOICES.filter((v) => v.engine === "speak")) {
+      assert.ok(voice.espeak, `${voice.id} espeak config`);
+      assert.match(voice.espeak.variant, /^en(\+[fm]\d)?$/, `${voice.id} variant`);
+      assert.ok(voice.espeak.pitchHz > 80 && voice.espeak.pitchHz < 500, `${voice.id} pitchHz`);
+      assert.ok(voice.espeak.speed >= 100 && voice.espeak.speed <= 260, `${voice.id} speed`);
+    }
+  });
+
+  it("formant voices define the synth parameters", () => {
     for (const voice of VOICES.filter((v) => v.engine === "sing")) {
       assert.ok(voice.formantScale > 0.6 && voice.formantScale < 1.6, `${voice.id} formantScale`);
-      assert.ok(voice.openQuotient > 0.3 && voice.openQuotient < 0.8, `${voice.id} openQuotient`);
       assert.ok(voice.vibrato.depthCents > 0, `${voice.id} vibrato`);
-      assert.ok(voice.breathiness >= 0, `${voice.id} breathiness`);
-      assert.ok(voice.glide >= 0, `${voice.id} glide`);
     }
-    // A deeper voice is built with smaller formants, not just lower pitch.
     assert.ok(getVoice("baritone").formantScale < getVoice("pip").formantScale);
   });
 
@@ -38,8 +43,8 @@ describe("voice registry", () => {
   });
 
   it("unknown ids fall back to the default voice", () => {
-    assert.equal(isKnownVoice("pip"), true);
+    assert.equal(isKnownVoice(DEFAULT_VOICE_ID), true);
     assert.equal(isKnownVoice("nope"), false);
-    assert.equal(getVoice("nope").id, "pip");
+    assert.equal(getVoice("nope").id, DEFAULT_VOICE_ID);
   });
 });

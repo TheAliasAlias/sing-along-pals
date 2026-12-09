@@ -8,9 +8,10 @@
 import { compileSong } from "./compile.js";
 import { createState, toPersistable } from "./state.js";
 import { Player } from "./player.js";
-import { VOICES } from "./voices.js";
+import { VOICES, getVoice } from "./voices.js";
 import { BODY_COLORS, NoteParticles, drawStage } from "./character.js";
-import { TUNING_CONTROLS, VOICE_PRESETS, resolveTuning } from "./tuning.js";
+import { TUNING_CONTROLS, VOICE_PRESETS, applyTuning, resolveTuning } from "./tuning.js";
+import { prepareSpeakBank } from "./espeak-engine.js";
 import {
   SHARE_URL_WARN_LENGTH,
   decodeShareTokenAsync,
@@ -107,6 +108,41 @@ function setStatus(message) {
 let audioCtx = null;
 let player = null;
 
+// One Map for the whole session; we merge new syllables into it so a running
+// player picks them up. Studio voices are synthesized by eSpeak NG.
+const liveSpeakBank = new Map();
+let speakWarmTimer = null;
+
+function voicesById(state) {
+  return new Map(
+    state.performers.map((p) => [p.voiceId, applyTuning(getVoice(p.voiceId), p.tuning)]),
+  );
+}
+
+function needsStudio(bankVoices) {
+  return [...bankVoices.values()].some((v) => v.engine === "speak");
+}
+
+async function warmStudioBank(timeline, { onProgress = null, notice = true } = {}) {
+  const state = store.getState();
+  const byId = voicesById(state);
+  if (!needsStudio(byId)) return true;
+  try {
+    const bank = await prepareSpeakBank({
+      vocalEvents: timeline.events.filter((e) => e.type === "vocal"),
+      voicesById: byId,
+      onProgress,
+    });
+    for (const [key, value] of bank) liveSpeakBank.set(key, value);
+    return true;
+  } catch (err) {
+    if (notice) {
+      setStatus(`Studio voice unavailable (${err?.message ?? err}) — using the built-in synth.`);
+    }
+    return false;
+  }
+}
+
 async function ensurePlayer() {
   if (!audioCtx) {
     const Ctor = window.AudioContext ?? window.webkitAudioContext;
@@ -125,6 +161,18 @@ function applyVolumesToPlayer() {
 
 function noteIfPlaying(message) {
   if (player?.playing) setStatus(message);
+  scheduleStudioWarm();
+}
+
+// Lyrics/voice edits add new syllables; synthesize them in the background so
+// the next loop doesn't fall back to the other engine mid-song.
+function scheduleStudioWarm() {
+  if (!player?.playing) return;
+  clearTimeout(speakWarmTimer);
+  speakWarmTimer = setTimeout(() => {
+    const timeline = compileSong(store.getState());
+    void warmStudioBank(timeline, { notice: false });
+  }, 700);
 }
 
 // --- Lyrics rows ---------------------------------------------------------------
@@ -725,10 +773,21 @@ async function togglePlay() {
     }
     const activePlayer = await ensurePlayer();
     const s = store.getState();
-    await activePlayer.play(compileSong(s), {
+    const timeline = compileSong(s);
+    const hadStudio = needsStudio(voicesById(s));
+    if (hadStudio) {
+      playButton.disabled = true;
+      setStatus("Loading studio voice (18 MB, first time only)…");
+      await warmStudioBank(timeline, {
+        onProgress: (p) => setStatus(`Preparing studio voice… ${Math.round(p * 100)}%`),
+      });
+      playButton.disabled = false;
+    }
+    await activePlayer.play(timeline, {
       voiceVol: s.voiceVol,
       backingVol: s.backingVol,
       backingOn: s.backingOn,
+      speakBank: liveSpeakBank,
       getNextTimeline: () => compileSong(store.getState()),
     });
     playButton.textContent = "■ Stop";
@@ -941,10 +1000,15 @@ recordBtn.addEventListener("click", async () => {
     recordBtn.textContent = "■ Stop recording";
     playButton.textContent = "■ Stop";
     setBusyUI();
+    if (needsStudio(voicesById(s))) {
+      setStatus("Preparing studio voice…");
+      await warmStudioBank(timeline);
+    }
     await activePlayer.play(timeline, {
       voiceVol: s.voiceVol,
       backingVol: s.backingVol,
       backingOn: s.backingOn,
+      speakBank: liveSpeakBank,
       loop: false,
     });
     setStatus("Recording…");

@@ -38,6 +38,37 @@ See `DESIGN.md` for the full design and `PLAN.md` for the phased build plan
 - Works at 360px wide, keyboard-operable, dark-mode aware, and honors
   `prefers-reduced-motion` (no hops/particles; mouths still move).
 
+## How the voices work
+
+Three layers, in the order the audio flows:
+
+1. **Studio voices** (default: *Islander*, plus *Tiny* and *Deep*) are sung by
+   **eSpeak NG**, the open-source speech synthesizer, compiled to WebAssembly.
+   Each syllable is synthesized by eSpeak at a pitch near the song's melody,
+   split out of a batched utterance, then replayed at the note's pitch. That
+   gives real consonant and vowel articulation — the "island voice" character
+   comes from the DSP stage, not from samples.
+2. **Formant voices** (*Pip*, *Momo*, *Baritone*) are a dependency-free
+   source-filter synthesizer: glottal pulse → four formant resonators, with
+   articulatory consonants and vibrato. Instant, no download.
+3. **Animalese voices** (*Bloop*, *Mumbly*, *Squeaks*) and the robot
+   (*Beepo*) are short, stylized babble.
+
+All voices then pass through the per-performer character bus (nasal
+resonance, chorus, echo, muffle, soft clip) and the shared mixer.
+
+**Studio voices download the ~18 MB eSpeak engine the first time they're
+used**, then it is cached by the browser. The app shows progress while it
+loads, and falls back to the formant synth for that take if the engine can't
+load (for example offline).
+
+## Licence
+
+**GPL-3.0-or-later.** This app distributes a combined work with eSpeak NG,
+which is GPL-3.0-or-later, so the whole project is licensed the same way.
+See `LICENSE` and `NOTICE`. No Nintendo audio or other game assets are
+included.
+
 ## Run it locally
 
 No build step and no dependencies — any static server works:

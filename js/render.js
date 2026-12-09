@@ -9,6 +9,9 @@ import { sanitizeState } from "./state.js";
 import { compileSong } from "./compile.js";
 import { scheduleEvent } from "./schedule.js";
 import { createMixer } from "./mix.js";
+import { prepareSpeakBank } from "./espeak-engine.js";
+import { applyTuning } from "./tuning.js";
+import { getVoice } from "./voices.js";
 import { encodeWavToBlob } from "./export-wav.js";
 
 export const RENDER_SAMPLE_RATE = 44100;
@@ -27,6 +30,16 @@ export async function renderSongWav(inputState, { onProgress = null, token = nul
     RENDER_SAMPLE_RATE,
   );
 
+  // Studio voices need their syllables synthesized before scheduling.
+  const voicesById = new Map(
+    state.performers.map((p) => [p.voiceId, applyTuning(getVoice(p.voiceId), p.tuning)]),
+  );
+  const speakBank = await prepareSpeakBank({
+    vocalEvents: timeline.events.filter((e) => e.type === "vocal"),
+    voicesById,
+    onProgress: (p) => onProgress?.(p * 0.6),
+  });
+
   // Same mixer/FX graph as the live player, so exports match playback.
   const mixer = createMixer(ctx);
   mixer.setVoiceGain(state.voiceVol ?? 0.9);
@@ -39,6 +52,7 @@ export async function renderSongWav(inputState, { onProgress = null, token = nul
     scheduleEvent(ctx, event, atSec, durSec, {
       voiceDestFor: (e) => mixer.voiceInputFor(e),
       backingDest: mixer.backingGroup,
+      speakBank,
     });
   }
 

@@ -1,0 +1,27 @@
+Sing-Along Pals
+Copyright (C) 2026 TheAliasAlias and contributors
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option)
+any later version. See LICENSE for the full text.
+
+Why GPL: this application distributes a combined work with eSpeak NG,
+which is licensed GPL-3.0-or-later.
+
+Bundled third-party component
+-----------------------------
+eSpeak NG (https://github.com/espeak-ng/espeak-ng)
+  Files: js/vendor/espeak/espeak-ng.js, js/vendor/espeak/espeak-ng.wasm
+  License: GNU GPL v3 or later (see js/vendor/espeak/COPYING)
+  Provenance: the Emscripten CLI build, pinned by SHA-256 from the build
+  referenced by the tomodachi-life-tts project:
+    espeak-ng.js   406c6655a6cacf34d84fc69dc4478c81b71518809080ce2d05df1b706d76429d
+    espeak-ng.wasm 10d24bb7e4124e983aa9cd8cd96c52c8ea4b607d81956ec70846684e2827d532
+  Corresponding source for eSpeak NG is available from the upstream
+  repository above.
+
+No Nintendo audio, code, or other proprietary game assets are included.
+Voice-character processing parameters were informed by published
+measurements from the open-source tomodachi-life-tts project; the DSP is
+an independent implementation.

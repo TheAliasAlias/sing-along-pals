@@ -12,6 +12,7 @@ import {
   songFileName,
 } from "../js/share.js";
 import { defaultState } from "../js/state.js";
+import { DEFAULT_VOICE_ID } from "../js/voices.js";
 
 function customState() {
   const state = defaultState();
@@ -122,7 +123,7 @@ describe("song files", () => {
     const { state: decoded, notices } = decodeSongFile(JSON.stringify(hostile));
     assert.equal(decoded.tempo, 140);
     assert.equal(decoded.style, "sunny");
-    assert.equal(decoded.performers[0].voiceId, "pip");
+    assert.equal(decoded.performers[0].voiceId, DEFAULT_VOICE_ID);
     assert.equal(decoded.performers[0].character.species, "cat");
     assert.ok(decoded.lines[0].text.length <= 200);
     assert.ok(notices.length >= 1);

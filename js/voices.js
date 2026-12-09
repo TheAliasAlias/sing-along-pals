@@ -8,9 +8,57 @@
 //   "blip"  — Animalese-style short voiced babble.
 //   square-wave blip is the deliberate robot.
 
-export const DEFAULT_VOICE_ID = "pip";
+export const DEFAULT_VOICE_ID = "islander";
 
 export const VOICES = [
+  {
+    // Studio voices are sung by eSpeak NG (real articulation), pitch-shifted
+    // onto the melody. `espeak.pitchHz` picks the synthesis pitch so the
+    // playback rate stays near 1 and vowels stay intelligible.
+    id: "islander",
+    name: "Islander (studio)",
+    engine: "speak",
+    transpose: 0,
+    espeak: { variant: "en+f3", speed: 150, pitchHz: 300 },
+    env: { attack: 0.01, decay: 0.06, sustain: 0.9, release: 0.05 },
+    vibrato: { rate: 5.2, depthCents: 16, delay: 0.15 },
+    breathiness: 0.3,
+    formantScale: 1.1,
+    jitterCents: 4,
+    glide: 0.03,
+    fx: { nasal: 26, crush: 22, chorus: 8, echo: 5, drive: 1.4 },
+    defaultCharacter: { species: "cat", colorIndex: 2 },
+  },
+  {
+    id: "tiny",
+    name: "Tiny (studio)",
+    engine: "speak",
+    transpose: 0,
+    espeak: { variant: "en+f5", speed: 165, pitchHz: 390 },
+    env: { attack: 0.008, decay: 0.05, sustain: 0.9, release: 0.04 },
+    vibrato: { rate: 5.8, depthCents: 20, delay: 0.12 },
+    breathiness: 0.34,
+    formantScale: 1.2,
+    jitterCents: 6,
+    glide: 0.03,
+    fx: { nasal: 30, crush: 18, chorus: 8, echo: 4, drive: 1.35 },
+    defaultCharacter: { species: "bunny", colorIndex: 4 },
+  },
+  {
+    id: "deep",
+    name: "Deep (studio)",
+    engine: "speak",
+    transpose: 0,
+    espeak: { variant: "en+m3", speed: 135, pitchHz: 150 },
+    env: { attack: 0.02, decay: 0.1, sustain: 0.85, release: 0.08 },
+    vibrato: { rate: 4.6, depthCents: 12, delay: 0.22 },
+    breathiness: 0.24,
+    formantScale: 0.95,
+    jitterCents: 4,
+    glide: 0.04,
+    fx: { nasal: 18, crush: 34, chorus: 6, echo: 6, drive: 1.3 },
+    defaultCharacter: { species: "bear", colorIndex: 6 },
+  },
   {
     // The default: a small, bright sung voice. Cute-creature formant
     // scaling (1.15) keeps it in Tomodachi territory without chipmunking.

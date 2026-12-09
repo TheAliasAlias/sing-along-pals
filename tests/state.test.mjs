@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createState, defaultState, sanitizeState } from "../js/state.js";
+import { DEFAULT_VOICE_ID } from "../js/voices.js";
 
 describe("sanitizeState", () => {
   it("falls back to defaults for missing/garbage input", () => {
@@ -8,7 +9,7 @@ describe("sanitizeState", () => {
       const { state } = sanitizeState(bad);
       assert.equal(state.tempo, 100);
       assert.equal(state.style, "sunny");
-      assert.equal(state.performers[0].voiceId, "pip");
+      assert.equal(state.performers[0].voiceId, DEFAULT_VOICE_ID);
       assert.ok(state.lines.length >= 1);
     }
   });
@@ -45,7 +46,7 @@ describe("sanitizeState", () => {
     const { state, notices } = sanitizeState({
       performers: [{ voiceId: "gone-voice", character: { species: "dragon" } }],
     });
-    assert.equal(state.performers[0].voiceId, "pip");
+    assert.equal(state.performers[0].voiceId, DEFAULT_VOICE_ID);
     assert.equal(state.performers[0].character.species, "cat");
     assert.ok(notices.some((n) => n.includes("Unknown voice")));
   });
